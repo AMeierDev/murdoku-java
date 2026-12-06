@@ -7,7 +7,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -155,10 +157,49 @@ public class LlmClient {
     }
 
     /**
-     * Prüft, ob das Modell Vision unterstützt (Testbild senden).
+     * Prüft, ob das Modell Vision unterstützt.
+     * Zuerst wird die capability aus /v1/models geprüft; falls nicht verfügbar,
+     * wird ein Testbild gesendet (größer als 1x1 Pixel).
      */
     public boolean checkVisionSupport() throws IOException {
-        byte[] testImage = createTestImage();
+        // 1. Capability aus /api/v1/models prüfen (dort sind capabilities enthalten)
+        try {
+            java.net.http.HttpRequest modelsReq = java.net.http.HttpRequest.newBuilder()
+                    .uri(java.net.URI.create(baseUrl + "/api/v1/models"))
+                    .GET()
+                    .header("Authorization", "Bearer " + apiKey)
+                    .timeout(timeout)
+                    .build();
+            java.net.http.HttpResponse<String> modelsResp = httpClient.send(modelsReq, java.net.http.HttpResponse.BodyHandlers.ofString());
+
+            if (modelsResp.statusCode() == 200) {
+                Map<String, Object> modelsData = JSON_MAPPER.readValue(modelsResp.body(), Map.class);
+                @SuppressWarnings("unchecked")
+                List<Map<String, Object>> modelsList = (List<Map<String, Object>>) modelsData.get("data");
+                if (modelsList == null) {
+                    // LM Studio gibt {"models": [...]} zurück
+                    modelsList = (List<Map<String, Object>>) modelsData.get("models");
+                }
+                if (modelsList != null) {
+                    for (Map<String, Object> m : modelsList) {
+                        String key = (String) m.get("key");
+                        if (model.equals(key)) {
+                            @SuppressWarnings("unchecked")
+                            Map<String, Object> caps = (Map<String, Object>) m.get("capabilities");
+                            if (caps != null && Boolean.TRUE.equals(caps.get("vision"))) {
+                                log.info("Vision-Unterstützung bestätigt (aus /v1/models).");
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Konnte capabilities nicht aus /v1/models lesen: {}", e.getMessage());
+        }
+
+        // 2. Fallback: Testbild senden (größer als 1x1 Pixel)
+        byte[] testImage = createTestImage(64, 64); // 64x64 Pixel rot
         String base64Image = Base64.getEncoder().encodeToString(testImage);
 
         String prompt = "Was siehst du auf diesem Bild? Antworte mit 'rot' wenn es rot ist.";
@@ -199,24 +240,61 @@ public class LlmClient {
      * Baut den JSON-Body für eine Text-only Anfrage.
      */
     private String textOnlyBody(String systemPrompt, String userPrompt) {
-        return """
-            {"model":"%s","messages":[
-                {"role":"system","content":"%s"},
-                {"role":"user","content":"%s"}
-            ],"temperature":0,"max_tokens":4096}
-            """.formatted(model, systemPrompt.replace("\"", "\\\""), userPrompt.replace("\"", "\\\""));
+        try {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("model", model);
+            List<Map<String, Object>> messages = new ArrayList<>();
+            Map<String, Object> sysMsg = new LinkedHashMap<>();
+            sysMsg.put("role", "system");
+            sysMsg.put("content", systemPrompt);
+            messages.add(sysMsg);
+            Map<String, Object> userMsg = new LinkedHashMap<>();
+            userMsg.put("role", "user");
+            userMsg.put("content", userPrompt);
+            messages.add(userMsg);
+            body.put("messages", messages);
+            body.put("temperature", 0);
+            body.put("max_tokens", 4096);
+            return JSON_MAPPER.writeValueAsString(body);
+        } catch (IOException e) {
+            throw new RuntimeException("Fehler beim Erzeugen des Request-Body: " + e.getMessage(), e);
+        }
     }
 
     /**
      * Baut den JSON-Body für eine Multi-modal Anfrage (Text + Bild).
      */
     private String multiModalBody(String systemPrompt, String userPrompt, String base64Image) {
-        return """
-            {"model":"%s","messages":[
-                {"role":"system","content":"%s"},
-                {"role":"user","content":[{"type":"text","text":"%s"},{"type":"image_url","image_url":{"url":"data:image/png;base64,%s"}}]}
-            ],"temperature":0,"max_tokens":4096}
-            """.formatted(model, systemPrompt.replace("\"", "\\\""), userPrompt.replace("\"", "\\\""), base64Image);
+        try {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("model", model);
+            List<Map<String, Object>> messages = new ArrayList<>();
+            Map<String, Object> sysMsg = new LinkedHashMap<>();
+            sysMsg.put("role", "system");
+            sysMsg.put("content", systemPrompt);
+            messages.add(sysMsg);
+            Map<String, Object> userMsg = new LinkedHashMap<>();
+            userMsg.put("role", "user");
+            List<Map<String, Object>> contentParts = new ArrayList<>();
+            Map<String, Object> textPart = new LinkedHashMap<>();
+            textPart.put("type", "text");
+            textPart.put("text", userPrompt);
+            contentParts.add(textPart);
+            Map<String, Object> imagePart = new LinkedHashMap<>();
+            imagePart.put("type", "image_url");
+            Map<String, Object> imageUrl = new LinkedHashMap<>();
+            imageUrl.put("url", "data:image/png;base64," + base64Image);
+            imagePart.put("image_url", imageUrl);
+            contentParts.add(imagePart);
+            userMsg.put("content", contentParts);
+            messages.add(userMsg);
+            body.put("messages", messages);
+            body.put("temperature", 0);
+            body.put("max_tokens", 4096);
+            return JSON_MAPPER.writeValueAsString(body);
+        } catch (IOException e) {
+            throw new RuntimeException("Fehler beim Erzeugen des Request-Body: " + e.getMessage(), e);
+        }
     }
 
     /**
@@ -238,13 +316,26 @@ public class LlmClient {
     }
 
     /**
-     * Erstellt ein kleines Testbild (1x1 Pixel, rot).
+     * Erstellt ein Testbild (breit x hoch Pixel, rot).
      */
-    private byte[] createTestImage() throws IOException {
+    private byte[] createTestImage(int width, int height) throws IOException {
         java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
         try (java.util.zip.DeflaterOutputStream dos = new java.util.zip.DeflaterOutputStream(baos)) {
-            writeChunk(baos, "IHDR", new byte[]{0, 1, 0, 1, 8, 2, 0, 0, 0});
-            dos.write(new byte[]{(byte) 0x78, (byte) 0x9C, (byte) 0x03, (byte) 0x00, (byte) 0x01, (byte) 0x00, (byte) 0x01});
+            // IHDR: width(4), height(4), bitDepth=8, colorType=2(RGB), compression=0, filter=0, interlace=0
+            writeChunk(baos, "IHDR", new byte[]{
+                (byte)(width >> 24), (byte)(width >> 16), (byte)(width >> 8), (byte)width,
+                (byte)(height >> 24), (byte)(height >> 16), (byte)(height >> 8), (byte)height,
+                8, 2, 0, 0, 0
+            });
+            // Bildzeilen: jede Zeile beginnt mit Filter-Byte 0, dann RGB-Pixel
+            for (int y = 0; y < height; y++) {
+                dos.write(0); // filter byte
+                for (int x = 0; x < width; x++) {
+                    dos.write((byte) 255); // R
+                    dos.write(0);          // G
+                    dos.write(0);          // B
+                }
+            }
             dos.flush();
         }
         writeChunk(baos, "IEND", new byte[0]);

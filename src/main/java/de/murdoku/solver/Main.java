@@ -32,7 +32,7 @@ public class Main implements Runnable {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    @Option(names = {"--url"}, description = "LLM Base-URL (default: http://localhost:1235/v1)")
+    @Option(names = {"--url"}, description = "LLM Base-URL (default: http://localhost:1235)")
     String url;
 
     @Option(names = {"--model"}, description = "Modell-ID (default: qwen3.8-35b-a3b)")

@@ -11,8 +11,8 @@ import java.util.Properties;
  */
 public record AppConfig(String url, String model, String apiKey, long timeoutMs) {
 
-    private static final String DEFAULT_URL = "http://localhost:1235/v1";
-    private static final String DEFAULT_MODEL = "qwen3.8-35b-a3b";
+    private static final String DEFAULT_URL = "http://localhost:1235";
+    private static final String DEFAULT_MODEL = "qwen3.8-35b-a3b-distill";
     private static final String DEFAULT_API_KEY = "not-needed";
     private static final long DEFAULT_TIMEOUT_MS = 600_000; // 10 Minuten
 
