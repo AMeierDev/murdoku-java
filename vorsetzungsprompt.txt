@@ -1,0 +1,214 @@
+# Vorsetzungsprompt – Murdoku Solver Projekt
+
+## Kontext für zukünftige Sessions
+
+Du arbeitest an einem **Murdoku-Solver** in `G:\SoftwareEntwicklung\gits\murdoku-java`.
+Das ist ein vollständiges, kompilierbares Maven-Projekt (Java 21), das Murdoku-Rätsel
+aus zwei Bildern löst – komplett lokal, ohne Cloud-APIs.
+
+---
+
+## Projektstruktur
+
+```
+murdoku-solver/
+├── pom.xml                          # Java 21, Jackson 2.18.2, picocli 4.7.6, JUnit 5
+├── application.properties           # Defaults: URL, Modell, apiKey, timeout=600s
+├── tatort.png                       # Bild 1: Tatort (Raster, Räume, Objekte)
+├── hinweise.png                     # Bild 2: Personen + Hinweise
+├── work/                            # Ausgabe von extract (board.json + clues.json)
+│   ├── board.json                   # ← leer, noch nicht extrahiert!
+│   └── clues.json
+├── src/main/java/de/murdoku/solver/
+│   ├── Main.java                    # CLI-Einstiegspunkt (picocli: check/extract/solve/run)
+│   ├── config/AppConfig.java        # Lädt application.properties + CLI-Überschreibungen
+│   ├── model/                       # Datenmodelle
+│   │   ├── Board.java               # rows, cols, rooms, objects, canBeOccupied
+│   │   ├── Clue.java                # type, personName, targetPerson, room, object, direction, children, originalText
+│   │   ├── ClueType.java            # IN_ROOM, NOT_IN_ROOM, ON_OBJECT, BESIDE_OBJECT, SAME_ROOM_AS, ALONE_IN_ROOM, ROW_RELATION, COLUMN_RELATION, AND, OR, NOT, UNKNOWN
+│   │   ├── Direction.java           # LEFT, RIGHT, UP, DOWN (4er-Nachbarschaft)
+│   │   ├── Person.java              # name, role (VERDÄCHTIG/OPFER), clues[]
+│   │   ├── Role.java                # VERDÄCHTIG, OPFER
+│   │   └── Solution.java            # positions(Map<Person,Position>), murderer, reasoning[]
+│   ├── solver/                      # Reines Java – kein LLM
+│   │   ├── BacktrackingSolver.java  # MRV-Heuristik, sucht ALLE Lösungen
+│   │   ├── ConstraintPropagation.java # Domänen-Reduktion (Fixpunkt)
+│   │   └── Solution.java            # Position(row,col,room), murderer, reasoning[]
+│   ├── extraction/                  # LLM-interaktion
+│   │   ├── LlmClient.java           # HTTP/1.1, Base64-Bilder, JSON-Parsing, Thinking-Block-Entfernung
+│   │   ├── BoardExtractor.java      # Bild 1 → board.json (Raster, Räume, Objekte)
+│   │   └── CluesExtractor.java      # Bild 2 → clues.json (Personen + Hinweise)
+│   ├── validation/                  # Validierung mit Retry
+│   │   └── BoardValidator.java      # Prüft Konsistenz, fragt LLM bei Fehlern (max 3×)
+│   ├── output/                      # Ausgabe
+│   │   └── ConsoleRenderer.java     # Raster in Konsole, Legende, Begründung
+│   └── util/                        # Hilfsklassen
+│       └── Logger.java              # Einfacher System.out-Logger (keine externen Deps)
+├── src/test/java/de/murdoku/solver/
+│   ├── solver/BacktrackingSolverTest.java  # 4×4 Test-Rätsel (einzigartige Lösung, Mörder=P1)
+│   └── extraction/                  # leer – noch keine Tests für LLM-Extraktion
+└── src/main/resources/application.properties
+```
+
+---
+
+## Wichtige Entscheidungen & Regeln
+
+| Entscheidung | Begründung / Quelle |
+|---|---|
+| **HTTP/1.1** statt HTTP/2 | Lokale Server hängen beim JDK-HTTP/2-Upgrade (LlmClient.java) |
+| **Kein LangChain4j** | Keine verfügbare Version hatte die erwartete API (`Image.from(Path)` etc.) |
+| **Eigener Logger** | SLF4J konnte nicht aufgelöst werden in dieser Umgebung |
+| **"neben" = adjacent + gleicher Raum** | Vom User explizit bestätigt: nicht diagonal, nicht im anderen Raum |
+| **LAGER = separater Raum** (blauer Rahmen oben rechts) | Vom User bestätigt |
+| **Rastergröße: 6×6 = 36 Felder** | Vom User bestätigt |
+| **ALONE_IN_ROOM erlaubt count ≤ 2** | Im Mord-Szenario sind genau 2 Personen im Raum (Opfer + Mörder). Alte Logik `count > 1` hat die einzige Lösung verworfen. |
+| **UNKNOWN-Hinweise niemals stillschweigend ignorieren** | Immer explizit melden! |
+| **Thinking-Blöcke entfernen** vor JSON-Parsing (`<thinking>`, `<reasoning_content>`) | LLMs geben oft reasoning zurück, das JSON kaputt macht |
+
+---
+
+## Datenmodell (kurz)
+
+### Board (board.json)
+```json
+{
+  "rows": 6,
+  "cols": 6,
+  "rooms": { "0,0": "EMPFANG", "0,1": "EMPFANG", ... },
+  "objects": { "2,3": "Regal", "4,5": null, ... },
+  "canBeOccupied": { "0,0": true, "2,3": false, ... }
+}
+```
+
+### Clue (clues.json) – pro Person ein Array von Constraints
+```json
+{
+  "type": "IN_ROOM",
+  "personName": "Anna",
+  "room": "Wartebereich",
+  "originalText": "Sie saß im Wartebereich."
+}
+```
+
+### ClueType-Enum (feste Werte, keine neuen hinzufügen!)
+`IN_ROOM | NOT_IN_ROOM | ON_OBJECT | BESIDE_OBJECT | SAME_ROOM_AS | ALONE_IN_ROOM | ROW_RELATION | COLUMN_RELATION | AND | OR | NOT | UNKNOWN`
+
+---
+
+## Architektur-Pipeline (strikt getrennt)
+
+```
+Bild1 → BoardExtractor → BoardValidator → board.json
+Bild2 → CluesExtractor                    → clues.json
+board.json + clues.json
+        ↓
+ConstraintPropagation (reines Java, Domänen-Reduktion)
+        ↓
+BacktrackingSolver (MRV-Heuristik, alle Lösungen suchen)
+        ↓
+ConsoleRenderer (Raster, Mörder, Begründung)
+```
+
+**Wichtig:** Das LLM löst NICHT. Es erzeugt nur JSON. Der Solver ist reines Java.
+
+---
+
+## CLI-Befehle
+
+```bash
+# Build
+mvn clean package -DskipTests          # JAR in target/murdoku-solver-1.0-SNAPSHOT.jar
+
+# Tests (muss laufen!)
+mvn test                               # 2 Tests, beide grün
+
+# Verbindungstest
+java -jar target/murdoku-solver-1.0-SNAPSHOT.jar check
+
+# Bilder extrahieren
+java -jar target/murdoku-solver-1.0-SNAPSHOT.jar extract \
+    --board tatort.png --clues hinweise.png --out work/
+
+# Rätsel lösen (nach Kontrolle der extrahierten Daten!)
+java -jar target/murdoku-solver-1.0-SNAPSHOT.jar solve --dir work/
+
+# Alles auf einmal mit Pausen
+java -jar target/murdoku-solver-1.0-SNAPSHOT.jar run \
+    --board tatort.png --clues hinweise.png
+```
+
+### CLI-Optionen (überschreiben application.properties)
+`--url`, `--model`, `--apiKey`, `--timeout` (ms, default 600000 = 10 Min.)
+
+---
+
+## Bekannte Probleme / Offene Punkte
+
+1. **work/ ist leer** – board.json und clues.json wurden noch nie extrahiert.
+   Erfordert einen laufenden lokalen LLM-Server auf `http://localhost:1235/v1`.
+2. **LLM-Verbindungstest (`check`)** – funktioniert nur wenn ein lokaler Server läuft
+   und ein Vision-fähiges Modell geladen ist (z. B. qwen3.8-35b-a3b).
+3. **Test-Rätsel ist 4×4** (synthetisch). Für das echte 6×6-Puzzle müssen board.json/clues.json
+   manuell korrigiert werden, falls die LLM-Extraktion fehlerhaft ist.
+4. **Keine Tests für BoardExtractor/CluesExtractor** – nur der Solver hat Tests.
+5. **ALONE_IN_ROOM-Semantik**: `count > 2` → Widerspruch (erlaubt genau 1 oder 2 Personen).
+   Wichtig: Im Mord-Szenario sind genau 2 Personen im Raum (Opfer + Mörder).
+
+---
+
+## LLM-Client Details (LlmClient.java)
+
+- **Base64-Bilder**: `data:image/png;base64,...` in `image_url.url`
+- **JSON-Antwort-Parsing**: Jackson Map → choices[0].message.content
+- **Thinking-Block-Entfernung**: Regex `(?s)<thinking>.*?</thinking>` und `(?s)<reasoning_content>.*?</reasoning_content>`
+- **Markdown-Fence-Entfernung**: Entfernt ```json ... ``` Blöcke
+- **Vision-Test**: Erstellt ein 1x1 rotes PNG (IHDR + IDAT + IEND) per Hand, sendet es und prüft Antwort auf "rot"
+
+---
+
+## Solver-Details (BacktrackingSolver.java)
+
+- **MRV-Heuristik**: Variable mit kleinster Domäne zuerst
+- **Forward Checking**: Nach jeder Zuweisung Konsistenz prüfen
+- **ALONE_IN_ROOM im Solver**: Zählt Personen im Raum, erlaubt ≤ 2
+- **Mörder-Erkennung**: Wer als Einziger mit dem Opfer im selben Raum ist
+- **0 oder >1 Lösung** → Lesefehler melden!
+
+---
+
+## Nächste Schritte (Priorität)
+
+1. **Lokalen Server starten**: Bionic mit Modell `qwen3.8-35b-a3b` auf Port 1235
+2. **Verbindung prüfen**: `java -jar target/murdoku-solver-1.0-SNAPSHOT.jar check`
+3. **Extrahieren**: `java -jar target/murdoku-solver-1.0-SNAPSHOT.jar extract --board tatort.png --clues hinweise.png --out work/`
+4. **Kontrolle**: ConsoleRenderer zeigt board.json + clues.json – auf Lesefehler prüfen!
+5. **Lösen**: `java -jar target/murdoku-solver-1.0-SNAPSHOT.jar solve --dir work/`
+
+---
+
+## User-Feedback / Bestätigungen (aus früherer Session)
+
+- "neben" = direkt benachbart (4er-Nachbarschaft) UND im selben Raum ✅
+- Raster: 6×6 = 36 Felder ✅
+- Projektstruktur und Datenmodell vom User bestätigt ("ja") ✅
+
+---
+
+## Wichtige Dateien zum Lesen bei Problemen
+
+| Datei | Wann lesen? |
+|---|---|
+| `src/main/java/de/murdoku/solver/model/ClueType.java` | Wenn neue Constraint-Typen nötig sind |
+| `src/main/java/de/murdoku/solver/solver/BacktrackingSolver.java` | Solver-Logik, Konsistenzprüfung |
+| `src/main/java/de/murdoku/solver/extraction/LlmClient.java` | LLM-Kommunikation, JSON-Parsing |
+| `src/main/java/de/murdoku/solver/validation/BoardValidator.java` | Validierungsfehler und Retry-Logik |
+| `pom.xml` | Dependencies, Java-Version |
+
+---
+
+## Hinweis für den User
+
+Die Bilder (`tatort.png`, `hinweise.png`) liegen im Workspace-Root.
+Das Projekt ist **kompilierbar** (`mvn compile` erfolgreich) und die **Tests laufen**.
+Der nächste Schritt ist die **echte Bildextraktion** mit einem laufenden lokalen LLM-Server.
