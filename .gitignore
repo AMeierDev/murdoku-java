@@ -1,4 +1,103 @@
-/target/*
-/.idea
-/target/classes
-/target/classes
+# ==================== Java / Maven ====================
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.log
+.mvn/
+
+# ==================== IntelliJ IDEA ====================
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+artifacts/
+intellij/
+*.swp
+*.swo
+*~
+
+# ==================== Eclipse / NetBeans ====================
+.classpath
+.project
+.settings/
+bin/
+build.xml
+nbproject/
+nbbuild/
+dist/
+nbdist/
+.nbproject/private/
+
+# ==================== VS Code ====================
+.vscode/
+.vscodeignore
+
+# ==================== OS: Windows ====================
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+.DS_Store
+.Spotlight-V100
+.Trashes
+
+# ==================== OS: macOS ====================
+.DS_Store
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ==================== Editor / Temp Files ====================
+*.tmp
+*.temp
+*.bak
+*.orig
+*.swp
+*.swo
+*~
+*.pyc
+__pycache__/
+node_modules/
+dist/
+build/
+
+# ==================== IDE: Android Studio ====================
+.gradle/
+android/
+app/build/
+
+# ==================== IDE: Rider / ReSharper ====================
+ReSharper*/
+*.resharper
+
+# ==================== IDE: WebStorm / PhpStorm ====================
+.idea/modules.xml
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/scopes/scope_settings.xml
+.idea/dictionaries
+.idea/libraries
+
+# ==================== Misc ====================
+*.log
+logs/
+coverage/
+.cobertura/
+jacoco.exec
+*.jks
+*.keystore
+.env
+.env.local
+.env.*.local
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
