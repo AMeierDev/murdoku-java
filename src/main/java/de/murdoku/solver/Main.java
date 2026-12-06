@@ -229,6 +229,48 @@ public class Main implements Runnable {
             }
         }
 
+        // Pre-Solve-Validierung: alle referenzierten Objekte/Räume müssen auf dem Board existieren
+        Set<String> boardObjects = new HashSet<>();
+        for (Map.Entry<String, String> e : board.getObjects().entrySet()) {
+            if (e.getValue() != null) boardObjects.add(e.getValue());
+        }
+        Set<String> boardRooms = new HashSet<>(board.getRooms().values());
+        List<String> errors = new ArrayList<>();
+
+        // Auto-Korrektur: unbekannte Objekte/Räume auf Board-Daten mappen
+        for (Person p : persons) {
+            if (p.getClues() == null) continue;
+            for (Clue c : p.getClues()) {
+                if (c.getObject() != null && !boardObjects.stream().anyMatch(o -> o.equalsIgnoreCase(c.getObject()))) {
+                    String corrected = findClosestObject(c.getObject(), boardObjects);
+                    if (corrected != null) {
+                        System.out.println("🔧 Auto-Korrektur: '" + c.getObject() + "' → '" + corrected + "'");
+                        c.setObject(corrected);
+                    } else {
+                        errors.add("⚠️ Person '" + p.getName() + "': Objekt '" + c.getObject()
+                                + "' existiert NICHT auf dem Board! (keine Näherung möglich)");
+                    }
+                }
+                if (c.getRoom() != null && !boardRooms.stream().anyMatch(r -> r.equalsIgnoreCase(c.getRoom()))) {
+                    String corrected = findClosestRoom(c.getRoom(), boardRooms);
+                    if (corrected != null) {
+                        System.out.println("🔧 Auto-Korrektur: Raum '" + c.getRoom() + "' → '" + corrected + "'");
+                        c.setRoom(corrected);
+                    } else {
+                        errors.add("⚠️ Person '" + p.getName() + "': Raum '" + c.getRoom()
+                                + "' existiert NICHT auf dem Board!");
+                    }
+                }
+            }
+        }
+
+        if (!errors.isEmpty()) {
+            System.out.println("\n❌ Pre-Solve-Validierung fehlgeschlagen:");
+            for (String e : errors) System.out.println(e);
+            System.out.println("\nBitte board.json und/oder clues.json manuell korrigieren.");
+            System.exit(1);
+        }
+
         // Constraint-Propagation
         System.out.println("\n🧠 Führe Constraint-Propagation durch...");
         ConstraintPropagation prop = new ConstraintPropagation(board, allClues);
@@ -292,5 +334,58 @@ public class Main implements Runnable {
         cmdSolve(config);
 
         System.out.println("\n✅ Fertig!");
+    }
+
+    // ==================== Auto-Korrektur-Hilfsmethoden ====================
+
+    private String findClosestObject(String unknown, Set<String> boardObjects) {
+        // Bigram-Overlap für bessere Treffer bei Halluzinationen (z.B. "Teppich"→"Sofa")
+        return findClosestBigram(unknown.toLowerCase(), boardObjects);
+    }
+
+    private String findClosestRoom(String unknown, Set<String> boardRooms) {
+        List<String> normalized = new ArrayList<>();
+        for (String r : boardRooms) normalized.add(r.toLowerCase());
+        return findClosestBigram(unknown.toLowerCase(), new HashSet<>(normalized));
+    }
+
+    private String findClosestBigram(String target, Set<String> candidates) {
+        if (candidates.isEmpty()) return null;
+        java.util.Set<Character> targetChars = new java.util.HashSet<>();
+        for (char c : target.toCharArray()) targetChars.add(c);
+
+        String best = null;
+        double bestScore = -1;
+        for (String c : candidates) {
+            java.util.Set<Character> candChars = new java.util.HashSet<>();
+            for (char ch : c.toLowerCase().toCharArray()) candChars.add(ch);
+            // Jaccard-Ähnlichkeit auf Zeichenebene
+            int overlap = 0;
+            for (Character ch : targetChars) {
+                if (candChars.contains(ch)) overlap++;
+            }
+            double score = (double) overlap / Math.max(target.length(), c.length());
+            if (score > bestScore) {
+                bestScore = score;
+                best = c;
+            }
+        }
+        // Nur akzeptieren wenn Mindest-Overlap erreicht
+        return bestScore >= 0.25 ? best : null;
+    }
+
+    private int levenshtein(String a, String b) {
+        int m = a.length(), n = b.length();
+        int[][] dp = new int[m + 1][n + 1];
+        for (int i = 0; i <= m; i++) dp[i][0] = i;
+        for (int j = 0; j <= n; j++) dp[0][j] = j;
+        for (int i = 1; i <= m; i++) {
+            for (int j = 1; j <= n; j++) {
+                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                dp[i][j] = Math.min(Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1),
+                        dp[i - 1][j - 1] + cost);
+            }
+        }
+        return dp[m][n];
     }
 }

@@ -49,8 +49,9 @@ public class ConstraintPropagation {
             }
         }
 
-        // Prüfe auf leere Domänen (Widerspruch)
+        // Debug: Zeige Domänen vor Rückgabe
         for (Map.Entry<String, Set<Position>> e : domains.entrySet()) {
+            System.out.println("  " + e.getKey() + ": " + e.getValue().size() + " Positionen");
             if (e.getValue().isEmpty()) {
                 System.err.println("⚠️ Widerspruch: " + e.getKey() + " hat keine gültigen Positionen mehr!");
                 return null;
@@ -98,17 +99,22 @@ public class ConstraintPropagation {
 
     private void filterByRoom(Set<Position> domain, String room) {
         if (room == null || room.isEmpty()) return;
-        domain.removeIf(p -> !board.getRoom(p.row, p.col).equals(room));
+        // Case-insensitive: Board kann "BIBLIOTHEK" haben, Clue sagt "Bibliothek"
+        domain.removeIf(p -> !board.getRoom(p.row, p.col).equalsIgnoreCase(room));
     }
 
     private void removeFromRoom(Set<Position> domain, String room) {
         if (room == null || room.isEmpty()) return;
-        domain.removeIf(p -> board.getRoom(p.row, p.col).equals(room));
+        domain.removeIf(p -> board.getRoom(p.row, p.col).equalsIgnoreCase(room));
     }
 
     private void filterByObject(Set<Position> domain, String object) {
         if (object == null || object.isEmpty()) return;
-        domain.removeIf(p -> !board.getObject(p.row, p.col).equalsIgnoreCase(object));
+        // Zellen ohne Objekt (null) NICHT entfernen – sie könnten passen
+        domain.removeIf(p -> {
+            String obj = board.getObject(p.row, p.col);
+            return obj != null && !obj.equalsIgnoreCase(object);
+        });
     }
 
     private void filterByBesideObject(Set<Position> domain, String object, Direction direction) {
@@ -121,22 +127,25 @@ public class ConstraintPropagation {
                 if (board.getObject(r, c) != null &&
                     board.getObject(r, c).equalsIgnoreCase(object)) {
                     // Finde benachbarte Felder in gegebener Richtung
-                    int[] dr = direction == Direction.UP ? new int[]{0} :
-                               direction == Direction.DOWN ? new int[]{1} :
-                               direction == Direction.LEFT ? new int[]{-1, 1} :
-                               direction == Direction.RIGHT ? new int[]{-1, 1} : new int[]{0};
-                    int[] dc = direction == Direction.UP || direction == Direction.DOWN ? new int[]{0} :
-                               direction == Direction.LEFT ? new int[]{1} :
-                               direction == Direction.RIGHT ? new int[]{-1} : new int[]{0};
+                    int[] dr;
+                    int[] dc;
+                    if (direction == Direction.UP) { dr = new int[]{0}; dc = new int[]{0}; }
+                    else if (direction == Direction.DOWN) { dr = new int[]{1}; dc = new int[]{0}; }
+                    else if (direction == Direction.LEFT) { dr = new int[]{-1, 1}; dc = new int[]{0}; }
+                    else if (direction == Direction.RIGHT) { dr = new int[]{-1, 1}; dc = new int[]{0}; }
+                    else { // direction=null: alle 4 Richtungen
+                        dr = new int[]{-1, 1, 0, 0};
+                        dc = new int[]{0, 0, -1, 1};
+                    }
 
                     for (int i = 0; i < dr.length; i++) {
                         int nr = r + dr[i];
                         int nc = c + dc[i];
                         if (nr >= 0 && nr < board.getRows() && nc >= 0 && nc < board.getCols()) {
-                            // Muss im selben Raum wie das Objekt sein
+                            // Muss im selben Raum wie das Objekt sein UND begehbar
                             String objRoom = board.getRoom(r, c);
                             String neighborRoom = board.getRoom(nr, nc);
-                            if (objRoom.equals(neighborRoom)) {
+                            if (objRoom.equalsIgnoreCase(neighborRoom) && board.isOccupiable(nr, nc)) {
                                 besidePositions.add(new Position(nr, nc, neighborRoom));
                             }
                         }
