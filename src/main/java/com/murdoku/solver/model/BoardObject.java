@@ -11,7 +11,8 @@ import java.util.Locale;
  *
  * <p>Nutzer-Regel (allgemeine Spielregel): Auf folgenden Objekt-Typen kann
  * NIE eine Person stehen: Regal, Tisch, Computer, Pflanze, Strauch, Baum,
- * Tiere, Feuer, Stein. Diese Objekte sind {@code occupiable = false} und
+ * Tiere, Feuer, Stein, Kerze, Blumentopf, Uhr, Gemaelde. Diese Objekte sind
+ * {@code occupiable = false} und
  * werden von {@link Board#isBelegbar(int, int)} als Sperrfeld erzwungen –
  * unabhaengig davon, was board.json / die Extraktion fuer canBeOccupied
  * meldet. Unbekannte Objekte ({@link #UNBEKANNT}) blockieren nicht, damit
@@ -26,12 +27,11 @@ public enum BoardObject {
     TEPPICH("Teppich", true),
     SOFA("Sofa", true),
     BUCH("Buch", true),
-    KERZE("Kerze", true),
-    BLUMENTOPF("Blumentopf", true),
-    UHR("Uhr", true),
-    GEMAELDE("Gemaelde", true),
+    KERZE("Kerze", false),
+    BLUMENTOPF("Blumentopf", false),
+    UHR("Uhr", false),
+    GEMAELDE("Gemaelde", false),
     TEPPICH_KLEIN("Teppich (klein)", true),
-    UNSICHTBAR("Unsichtbar", true),
     // Neue Typen (Nutzer-Regel: blockieren)
     COMPUTER("Computer", false),
     STRAUCH("Strauch", false),
