@@ -82,12 +82,10 @@ class ExampleCaseSolverTest {
         board.setObjectAt(5, 5, "Tisch");
         board.setObjectAt(5, 2, "Stuhl");
         board.setObjectAt(5, 3, "Pflanze");
-        // Nutzer-Regel: Regal-Felder sind Sperrfelder – auf ein Regal kann keine
-        // Person stehen. Deshalb ist (1,2) Edisons einzige gueltige Bibliotheks-
-        // Position: alle anderen Bibliotheks-Felder stehen orthogonal neben einem
-        // Regal bzw. sind selbst Regal-Felder.
-        for (int[] regalPos : new int[][]{{0, 1}, {0, 4}, {0, 5}, {1, 0}, {2, 3}, {2, 4}})
-            board.setBelegbar(regalPos[0], regalPos[1], false);
+        // Nutzer-Regel: Regal-Felder sind Sperrfelder – Board.isBelegbar() erzwingt
+        // das bereits (keine manuelle setBelegbar noetig). Deshalb ist (1,2) Edisons
+        // einzige gueltige Bibliotheks-Position: alle anderen Bibliotheks-Felder
+        // stehen orthogonal neben einem Regal bzw. sind selbst Regal-Felder.
         return board;
     }
 
@@ -177,9 +175,10 @@ class ExampleCaseSolverTest {
     @Test
     void solveExampleCase_edisonPositionIsConstrained() {
         // Edisons Clues: "Bibliothek" UND "nicht neben einem Regal".
-        // Einzige gueltige Position: (1,2). Regal-Felder sind unbelegbar (Sperr-
-        // felder), und jedes andere Bibliotheks-Feld steht orthogonal neben einem
-        // Regal. Der Solver darf Edison NIE ausserhalb dieser Menge platzieren.
+        // Einzige gueltige Position: (1,2). Regal-Felder sind Sperrfelder
+        // (allgemeine Nutzer-Regel, vom Board erzwungen), und jedes andere
+        // Bibliotheks-Feld steht orthogonal neben einem Regal. Der Solver darf
+        // Edison NIE ausserhalb dieser Menge platzieren.
         Board board = createExampleBoard();
         List<Person> persons = createExamplePersons();
         MurdokuSolver solver = new MurdokuSolver(board, persons);
@@ -194,6 +193,19 @@ class ExampleCaseSolverTest {
             assertTrue(allowed.contains(pos.get()[0] + "," + pos.get()[1]),
                     "Edison muss in " + allowed + " stehen, war aber (" + pos.get()[0] + "," + pos.get()[1] + ")");
         }
+    }
+
+    @Test
+    void solveExampleCase_regalAndBlockedFieldsAreUnbelegbar() {
+        // Nutzer-Regel (allgemein): Auf Regal/Tisch/Pflanze kann niemand stehen.
+        // Board.isBelegbar() muss das erzwingen – auch wenn belegbar default true ist.
+        Board board = createExampleBoard();
+        for (String blocking : new String[]{"Regal", "Tisch", "Pflanze"}) {
+            for (int[] pos : board.getCellsWithObject(blocking))
+                assertFalse(board.isBelegbar(pos[0], pos[1]),
+                        blocking + "-Feld (" + pos[0] + "," + pos[1] + ") muss unbelegbar sein");
+        }
+        // Teppich bleibt belegbar (Nutzer-Regel, separater Test oben).
     }
 
     // --- Test-Helfer: pruefen direkt die Assignment-Matrix ---
