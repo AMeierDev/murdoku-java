@@ -6,11 +6,11 @@ Löst Murdoku-Rätsel **komplett lokal** – ohne Cloud-APIs.
 
 ```
 ┌─────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────┐
-│  Bild 1     │────▶│ BoardExtractor│────▶│ BoardValidator│────▶│ board.json│
+│  Bild 1     │────▶│ BoardExtractor│────▶│ Validation    │────▶│ board.json│
 │  (Tatort)   │     └──────────────┘     └──────────────┘     └──────────┘
 └─────────────┘
 ┌─────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────┐
-│  Bild 2     │────▶│ CluesExtractor│────▶│ (Validierung) │────▶│ clues.json│
+│  Bild 2     │────▶│ CluesExtractor│────▶│ Validation    │────▶│ clues.json│
 │  (Hinweise) │     └──────────────┘     └──────────────┘     └──────────┘
 └─────────────┘
 
@@ -30,7 +30,7 @@ board.json + clues.json
         │
         ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  ConsoleRenderer                                                  │
+│  BoardRenderer                                                  │
 │  → Zeigt Raster, Positionen, Mörder und Begründung              │
 └──────────────────────────────────────────────────────────────────┘
 ```
@@ -43,7 +43,7 @@ board.json + clues.json
 2. **Maven 3.9+** – [maven.apache.org](https://maven.apache.org/)
 3. **Lokaler LLM-Server** (Bionic oder OpenAI-kompatibel):
    - Base-URL: `http://localhost:1235/v1`
-   - Modell laden: `qwen3.8-35b-a3b` (oder ein anderes Vision-fähiges Modell)
+   - Modell laden: `qwen3.8-35b-a3b-distill` (oder ein anderes Vision-fähiges Modell)
 
 ### Projekt bauen
 
@@ -102,7 +102,7 @@ Führt check → extract → solve nacheinander aus mit Pausen zur Kontrolle.
 ```bash
 java -jar target/murdoku-solver-1.0-SNAPSHOT.jar extract \
     --url http://localhost:1235/v1 \
-    --model qwen3.8-35b-a3b \
+    --model qwen3.8-35b-a3b-distill \
     --apiKey dein-key \
     --timeout 600000 \
     --board tatort.png --clues hinweise.png

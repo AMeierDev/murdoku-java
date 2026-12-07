@@ -1,0 +1,108 @@
+package com.murdoku.solver.model;
+
+import java.util.*;
+
+/**
+ * Das Spielfeld: NxN-Raster mit Räumen und Objekten.
+ */
+public class Board {
+    private final int size;
+    private final String[][] roomId;
+    private final String[] objectAt;
+    private final boolean[][] belegbar;
+
+    public Board(int size) {
+        this.size = size;
+        this.roomId = new String[size][size];
+        this.objectAt = new String[size * size];
+        Arrays.fill(this.objectAt, null);
+        this.belegbar = new boolean[size][size];
+        for (int r = 0; r < size; r++) Arrays.fill(belegbar[r], true);
+    }
+
+    public int getSize() { return size; }
+    public String getRoomId(int row, int col) {
+        if (row < 0 || row >= size || col < 0 || col >= size) return null;
+        return roomId[row][col];
+    }
+    public void setRoomId(int row, int col, String id) { roomId[row][col] = id; }
+    public String getObjectAt(int row, int col) {
+        if (row < 0 || row >= size || col < 0 || col >= size) return null;
+        return objectAt[row * size + col];
+    }
+    public void setObjectAt(int row, int col, String obj) { objectAt[row * size + col] = obj; }
+    public boolean isBelegbar(int row, int col) {
+        if (row < 0 || row >= size || col < 0 || col >= size) return false;
+        return belegbar[row][col];
+    }
+    public void setBelegbar(int row, int col, boolean v) { belegbar[row][col] = v; }
+
+    public Set<String> getRoomIds() {
+        Set<String> ids = new HashSet<>();
+        for (int r = 0; r < size; r++) for (int c = 0; c < size; c++)
+            if (roomId[r][c] != null) ids.add(roomId[r][c]);
+        return ids;
+    }
+
+    public Set<String> getObjectNames() {
+        Set<String> names = new HashSet<>();
+        for (String obj : objectAt) if (obj != null) names.add(obj);
+        return names;
+    }
+
+    public List<int[]> getCellsInRoom(String roomId) {
+        List<int[]> cells = new ArrayList<>();
+        for (int r = 0; r < size; r++) for (int c = 0; c < size; c++)
+            if (roomId(r, c).equals(roomId)) cells.add(new int[]{r, c});
+        return cells;
+    }
+
+    public List<int[]> getCellsWithObject(String obj) {
+        List<int[]> cells = new ArrayList<>();
+        for (int r = 0; r < size; r++) for (int c = 0; c < size; c++)
+            if (objectAt[r * size + c] != null && objectAt[r * size + c].equals(obj))
+                cells.add(new int[]{r, c});
+        return cells;
+    }
+
+    public List<int[]> getCellsBesideObject(String obj) {
+        List<int[]> result = new ArrayList<>();
+        Set<String> roomIds = new HashSet<>();
+        for (int r = 0; r < size; r++) for (int c = 0; c < size; c++)
+            if (objectAt[r * size + c] != null && objectAt[r * size + c].equals(obj))
+                roomIds.add(roomId(r, c));
+        int[] dr = {-1, 1, 0, 0}, dc = {0, 0, -1, 1};
+        for (int r = 0; r < size; r++) for (int c = 0; c < size; c++)
+            if (!objectAt[r * size + c].equals(obj) && roomIds.contains(roomId(r, c))) {
+                for (int d = 0; d < 4; d++) {
+                    int nr = r + dr[d], nc = c + dc[d];
+                    if (nr >= 0 && nr < size && nc >= 0 && nc < size)
+                        if (objectAt[nr * size + nc] != null && objectAt[nr * size + nc].equals(obj)) {
+                            result.add(new int[]{r, c}); break;
+                        }
+                }
+            }
+        return result;
+    }
+
+    private String roomId(int r, int c) { return roomId[r][c]; }
+
+    public boolean validate() {
+        if (size < 3 || size > 9) return false;
+        for (int r = 0; r < size; r++) for (int c = 0; c < size; c++)
+            if (roomId[r][c] == null) return false;
+        return true;
+    }
+
+    @Override public String toString() {
+        StringBuilder sb = new StringBuilder();
+        for (int r = 0; r < size; r++) {
+            for (int c = 0; c < size; c++) {
+                String obj = objectAt[r * size + c];
+                sb.append(obj != null ? String.format("%-12s", obj) : String.format("%-12s", roomId(r, c)));
+            }
+            sb.append("\n");
+        }
+        return sb.toString();
+    }
+}

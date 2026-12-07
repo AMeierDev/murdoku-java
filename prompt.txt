@@ -1,0 +1,82 @@
+Du bist ein erfahrener Java-Entwickler. Baue mir ein vollständiges, lauffähiges
+Maven-Projekt "murdoku-solver", das ein Murdoku-Rätsel anhand von 2 Bildern löst
+und komplett lokal läuft (keine Cloud-APIs).
+
+## Spielregeln
+- N Personen (Verdächtige + 1 Opfer) stehen auf einem Raster.
+- In jeder Zeile und jeder Spalte steht höchstens eine Person; bei einem
+  N×N-Raster genau eine.
+- Das Raster ist in Räume unterteilt und enthält Objekte. Manche Felder dürfen
+  nicht belegt werden.Räume sind durch dicke schwarze Linien getrennt.
+- Jede Person hat Hinweise zu ihrer Position.
+- Mörder ist, wer als Einziger mit dem Opfer im selben Raum ist.
+- Sonderregeln und die genaue Bedeutung von Begriffen wie "neben" aus den Bildern regeln1.png und regeln2.png
+  übernehmen. Bei Unklarheit nachfragen statt raten.
+
+## Eingabe
+- Bild 1: Tatort (Raster, Räume, Objekte, Legende)
+- Bild 2: Personen und Hinweise (Sprache: Deutsch oder Englisch)
+
+## Technik
+- Java 21, Maven
+- LangChain4j mit dem Modul langchain4j-open-ai (aktuelle stabile Version auf
+  Maven Central prüfen). Kein Ollama.
+- Lokaler Server: Bionic, OpenAI-kompatibel
+  - Base-URL: http://localhost:1235/v1
+  - Modell: qwen3.8-35b-a3b-destill, wenn modell nicht vorhanden, dann ein passendes "visuell: true" Modell aus http://localhost:1235/api/v1/models dem Anwender zu auswahl stellen.
+  - API-Key: Platzhalter "not-needed", per Konfiguration überschreibbar
+- URL, Modell, API-Key und Timeout in einer application.properties, per
+  Kommandozeile überschreibbar
+- HTTP-Client fest auf HTTP/1.1 stellen, da lokale Server mit dem
+  HTTP/2-Upgrade des JDK-Clients hängen können
+- Timeout mindestens 10 Minuten
+- Bilder als Base64 mit passendem MIME-Typ senden, nicht als URL
+- temperature = 0
+- JSON-Ausgabe per JSON-Schema anfordern. Falls der Server das ablehnt, auf
+  reines Prompting zurückfallen und das JSON selbst herauslösen und prüfen.
+- Denk-Blöcke (<think>...</think>) vor dem Parsen entfernen. Leere Antworten
+  (z. B. nur reasoning_content oder Token-Limit erreicht) verständlich melden.
+- Jackson für JSON, JUnit 5 für Tests, picocli für die Kommandozeile
+
+## Verbindungstest
+Befehl "check":
+- GET /v1/models aufrufen und prüfen, ob die konfigurierte Modell-ID existiert;
+  sonst die verfügbaren IDs anzeigen.
+- Ein kleines selbst erzeugtes Testbild senden und prüfen, ob das Modell es
+  wirklich sieht. Sonst mit Hinweis auf fehlende Vision-Unterstützung abbrechen.
+
+## Architektur (strikt trennen)
+1. Extraktion: Das LLM liest die Bilder und erzeugt nur JSON. Es löst NICHT.
+   Jedes Bild in einer eigenen Anfrage verarbeiten.
+   - board.json: Größe, Raum je Feld, Objekte je Feld, belegbar ja/nein
+   - clues.json: Personen, Opfer, Hinweise als Originaltext UND als Constraint
+2. Constraint-Modell: feste Typen, z. B. IN_ROOM, NOT_IN_ROOM, ON_OBJECT,
+   BESIDE_OBJECT, SAME_ROOM_AS, ALONE_IN_ROOM, ROW_RELATION, COLUMN_RELATION,
+   AND, OR, NOT. Nicht abbildbare Hinweise als UNKNOWN markieren und melden,
+   niemals stillschweigend ignorieren.
+3. Validierung: Maße, Namen, Räume und Objekte prüfen; bei Fehlern das LLM mit
+   Bild und Fehlermeldung erneut fragen (maximal 3 Versuche).
+4. Korrektur: JSON speichern und das Raster in der Konsole anzeigen, damit ich
+   Lesefehler vor dem Lösen von Hand korrigieren kann.
+5. Solver: reines Java mit Backtracking und Constraint-Propagation. Alle Lösungen
+   suchen. 0 oder mehr als 1 Lösung deutet auf einen Lesefehler hin: melden und
+   bei 0 Lösungen die widersprüchlichen Hinweise nennen.
+6. Ausgabe: Raster mit Positionen, Mörder und kurze Begründung je Person.
+
+## Aufruf
+- check
+- extract --board tatort.png --clues hinweise.png --out work/
+- solve --dir work/
+- run (beides, mit Pause zur Kontrolle)
+
+## Vorgehen
+1. Zeige zuerst Projektstruktur und Datenmodell und warte auf mein OK.
+2. Baue dann den Solver mit Tests auf einem selbst erfundenen Beispiel,
+   ganz ohne LLM.
+3. Baue danach den Verbindungstest und die Bildextraktion.
+4. Liefere pom.xml, allen Code ohne Platzhalter und eine README mit
+   Installation (JDK, Maven, Bionic-Server starten, Modell laden) und
+   Beispielaufrufen.
+5. Führe "mvn test" aus, falls du Code ausführen kannst, und behebe Fehler.
+
+Beispielbilder hinweise.png und tatort.png liegen bereits im Root Ordner
