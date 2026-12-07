@@ -142,6 +142,30 @@ class ExampleCaseSolverTest {
     }
 
     @Test
+    void solveExampleCase_teppichFieldsAreOccupiable() {
+        // Nutzer-Regel: Teppich-Felder duerfen besetzt werden.
+        // Belegbarkeit haengt NUR von board.belegbar (default: true), nicht vom Objekt.
+        // Camerons ON_OBJECT-Teppich-Clue ist der praktische Beweis:
+        // Er muss in jeder Loesung auf einem Teppich-Feld stehen.
+        Board board = createExampleBoard();
+        for (int r = 0; r < 6; r++)
+            for (int c = 0; c < 6; c++)
+                if ("Teppich".equals(board.getObjectAt(r, c)))
+                    assertTrue(board.isBelegbar(r, c), "Teppich-Feld (" + r + "," + c + ") muss belegbar sein");
+
+        List<Person> persons = createExamplePersons();
+        MurdokuSolver solver = new MurdokuSolver(board, persons);
+        List<Solution> solutions = solver.solve();
+        assertFalse(solutions.isEmpty());
+        for (Solution sol : solutions) {
+            Optional<int[]> cam = findPos(sol, "Cameron");
+            assertTrue(cam.isPresent());
+            assertEquals("Teppich", board.getObjectAt(cam.get()[0], cam.get()[1]),
+                    "Cameron muss auf einem Teppich-Feld stehen");
+        }
+    }
+
+    @Test
     void solveExampleCase_edisonPositionIsConstrained() {
         // Edisons Clues: "Bibliothek" UND "nicht neben einem Regal".
         // Gueltige Positionen: (0,1), (1,0), (1,2) (jeweils Objekt-Feld oder
