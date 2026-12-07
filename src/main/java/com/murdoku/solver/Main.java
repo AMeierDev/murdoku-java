@@ -24,7 +24,7 @@ public class Main implements Runnable {
 
     public static void main(String[] args) throws Exception {
         // Konfiguration laden (application.properties ueberschreibbar per CLI)
-        Properties props = loadConfig();
+        applyConfig(loadConfig());
 
         int rc = new CommandLine(new Main())
             .setCaseInsensitiveEnumValuesAllowed(true)
@@ -52,5 +52,12 @@ public class Main implements Runnable {
             if (is != null) props.load(is);
         }
         return props;
+    }
+
+    /**uebernimmt Konfiguration in System-Properties, damit picocli ${...}-Defaults greifen.*/
+    public static void applyConfig(Properties props) {
+        for (String name : props.stringPropertyNames()) {
+            System.setProperty(name, props.getProperty(name));
+        }
     }
 }
