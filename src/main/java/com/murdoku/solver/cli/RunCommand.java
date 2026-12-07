@@ -22,10 +22,10 @@ public class RunCommand implements Callable<Integer> {
     @picocli.CommandLine.Option(names = {"--timeout"}, defaultValue = "${murdoku.llm.timeoutMs}")
     long timeoutMs;
 
-    @picocli.CommandLine.Option(names = {"--board"}, required = true)
+    @picocli.CommandLine.Option(names = {"--board"}, defaultValue = "cases/example/board.png")
     Path boardImage;
 
-    @picocli.CommandLine.Option(names = {"--clues"}, required = true)
+    @picocli.CommandLine.Option(names = {"--clues"}, defaultValue = "cases/example/clues.png")
     Path cluesImage;
 
     @picocli.CommandLine.Option(names = {"--out"}, defaultValue = "work")
