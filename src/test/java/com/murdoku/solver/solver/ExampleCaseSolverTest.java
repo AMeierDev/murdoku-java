@@ -35,9 +35,12 @@ import static org.junit.jupiter.api.Assertions.*;
  *   Vinita:   Opfer (allein mit Moerder)  -> Opfer-Markierung, keine Position
  *
  * Wichtige Semantik (durch dieses Beispiel erzwungen): Personen duerfen AUF Objekt-
- * Feldern stehen. Edisons gueltige Positionen fuer "Bibliothek aber nicht neben
- * Regal" sind (0,1), (1,0) und (1,2) - jeweils Objekt-Felder oder deren
- * Nicht-Nachbarschaft.
+ * Feldern stehen (Stuhl, Teppich, ...), ABER Regal-Felder sind Sperrfelder:
+ * auf ein Regal kann NIE eine Person stehen (board.belegbar = false).
+ * Edisons einzige gueltige Position fuer "Bibliothek aber nicht neben Regal" ist
+ * daher (1,2): die Regal-Felder (0,1),(0,4),(0,5),(1,0),(2,3),(2,4) sind
+ * unbelegbar, alle anderen Bibliotheks-Felder stehen mindestens orthogonal
+ * neben einem Regal.
  */
 class ExampleCaseSolverTest {
 
@@ -79,6 +82,12 @@ class ExampleCaseSolverTest {
         board.setObjectAt(5, 5, "Tisch");
         board.setObjectAt(5, 2, "Stuhl");
         board.setObjectAt(5, 3, "Pflanze");
+        // Nutzer-Regel: Regal-Felder sind Sperrfelder – auf ein Regal kann keine
+        // Person stehen. Deshalb ist (1,2) Edisons einzige gueltige Bibliotheks-
+        // Position: alle anderen Bibliotheks-Felder stehen orthogonal neben einem
+        // Regal bzw. sind selbst Regal-Felder.
+        for (int[] regalPos : new int[][]{{0, 1}, {0, 4}, {0, 5}, {1, 0}, {2, 3}, {2, 4}})
+            board.setBelegbar(regalPos[0], regalPos[1], false);
         return board;
     }
 
@@ -168,9 +177,9 @@ class ExampleCaseSolverTest {
     @Test
     void solveExampleCase_edisonPositionIsConstrained() {
         // Edisons Clues: "Bibliothek" UND "nicht neben einem Regal".
-        // Gueltige Positionen: (0,1), (1,0), (1,2) (jeweils Objekt-Feld oder
-        // Nicht-Nachbarschaft zu Regalen). Der Solver darf Edison NIE ausserhalb
-        // dieser Menge platzieren.
+        // Einzige gueltige Position: (1,2). Regal-Felder sind unbelegbar (Sperr-
+        // felder), und jedes andere Bibliotheks-Feld steht orthogonal neben einem
+        // Regal. Der Solver darf Edison NIE ausserhalb dieser Menge platzieren.
         Board board = createExampleBoard();
         List<Person> persons = createExamplePersons();
         MurdokuSolver solver = new MurdokuSolver(board, persons);
@@ -178,7 +187,7 @@ class ExampleCaseSolverTest {
         List<Solution> solutions = solver.solve();
         assertFalse(solutions.isEmpty());
 
-        Set<String> allowed = Set.of("0,1", "1,0", "1,2");
+        Set<String> allowed = Set.of("1,2");
         for (Solution sol : solutions) {
             Optional<int[]> pos = findPos(sol, "Edison");
             assertTrue(pos.isPresent());
