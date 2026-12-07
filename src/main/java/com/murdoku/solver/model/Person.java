@@ -1,9 +1,21 @@
 package com.murdoku.solver.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.*;
 
 /**
  * Eine Person im Murdoku-Raetsel (Verdaechtiger oder Opfer).
+ *
+ * <p>JSON-Form (fuer clues.json, geschrieben von ExtractCommand, gelesen von
+ * ValidationService/CluesExtractor):
+ * <pre>{
+ *   "persons": [
+ *     { "name": "Ada", "isVictim": false,
+ *       "clues": [ { "personName": "Ada", "type": "BESIDE_OBJECT", "targetObject": "Pflanze" }, ... ] }
+ *   ]
+ * }</pre>
+ * Jackson serialisiert die Getter; die Read-Seite akzeptiert "name" oder
+ * "personName" pro Clue.</p>
  */
 public class Person {
     private final String name;
@@ -16,8 +28,13 @@ public class Person {
         this.clues = new ArrayList<>();
     }
 
+    @JsonProperty("name")
     public String getName() { return name; }
+
+    @JsonProperty("isVictim")
     public boolean isVictim() { return isVictim; }
+
+    @JsonProperty("clues")
     public List<Clue> getClues() { return clues; }
 
     public void addClue(Clue clue) {

@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import com.murdoku.solver.model.Person;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 
 /** CLI-Befehl: extract - extrahiert Board und Hinweise aus Bildern via LLM. */
@@ -60,10 +61,11 @@ public class ExtractCommand implements Callable<Integer> {
             for (String err : boardErrors) System.err.println("  " + err);
         }
 
-        // Speichern
+        // Speichern: board.json im kanonischen Format (rows/rooms/objects/
+        // canBeOccupied - siehe Board.toExampleJson()), das ValidationService
+        // und BoardExtractor wieder einlesen koennen.
         Files.createDirectories(outDir);
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        Files.writeString(outDir.resolve("board.json"), mapper.writeValueAsString(boardToJsonNode(board)));
+        Files.writeString(outDir.resolve("board.json"), board.toExampleJson());
         System.out.println("\nBoard gespeichert: " + outDir.resolve("board.json"));
 
         // 2. Hinweise extrahieren
@@ -78,8 +80,11 @@ public class ExtractCommand implements Callable<Integer> {
             for (String err : clueErrors) System.err.println("  " + err);
         }
 
-        // Speichern
-        Files.writeString(outDir.resolve("clues.json"), mapper.writeValueAsString(cluesToJsonNode(persons)));
+        // Speichern: clues.json im Format {"persons": [...]} (Jackson
+        // serialisiert Person/Clue via @JsonProperty-Annotationen).
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        Files.writeString(outDir.resolve("clues.json"),
+                mapper.writeValueAsString(Map.of("persons", persons)));
         System.out.println("\nHinweise gespeichert: " + outDir.resolve("clues.json"));
 
         // Zusammenfassung anzeigen
@@ -100,11 +105,4 @@ public class ExtractCommand implements Callable<Integer> {
         return 0;
     }
 
-    private com.fasterxml.jackson.databind.JsonNode boardToJsonNode(com.murdoku.solver.model.Board board) {
-        try { return new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(board); } catch (Exception e) { throw new RuntimeException(e); }
-    }
-
-    private com.fasterxml.jackson.databind.JsonNode cluesToJsonNode(List<Person> persons) {
-        try { return new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(persons); } catch (Exception e) { throw new RuntimeException(e); }
-    }
 }

@@ -13,7 +13,8 @@ import java.util.*;
 /**
  * Liest tatort.png und extrahiert das Spielfeld (Raster, Raeume, Objekte) via LLM.
  */
-public class BoardExtractor {
+public class
+BoardExtractor {
     private final LlmClient llmClient;
     private static final String SYSTEM_PROMPT = """
         Du bist ein Murdoku-Raetsel-Analyst. Analysiere das Bild des Tatorts und gib \
@@ -148,16 +149,7 @@ public class BoardExtractor {
     public void saveBoard(Board board, Path outDir) throws IOException {
         Files.createDirectories(outDir);
         Path file = outDir.resolve("board.json");
-        String json = mapper.writeValueAsString(boardToJsonNode(board));
-        Files.writeString(file, json);
+        Files.writeString(file, board.toExampleJson());
         System.out.println("  Board gespeichert: " + file);
-    }
-
-    private JsonNode boardToJsonNode(Board board) {
-        try {
-            return mapper.valueToTree(board);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
     }
 }

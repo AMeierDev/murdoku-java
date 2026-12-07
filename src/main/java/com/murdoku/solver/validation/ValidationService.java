@@ -3,6 +3,7 @@ package com.murdoku.solver.validation;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.murdoku.solver.model.Board;
+import com.murdoku.solver.model.BoardObject;
 import com.murdoku.solver.model.Clue;
 import com.murdoku.solver.model.Person;
 import java.io.IOException;
@@ -85,35 +86,21 @@ public class ValidationService {
         int rows = root.path("rows").asInt(0);
         if (rows == 0) throw new IOException("Keine 'rows' in board.json gefunden.");
 
-        Board board = new Board(rows);
-        JsonNode rooms = root.path("rooms");
-        JsonNode objects = root.path("objects");
-        JsonNode canBeOccupied = root.path("canBeOccupied");
-
-        for (JsonNode entry : rooms) {
-            String key = entry.get(0).asText();
-            int[] pos = parseRowCol(key);
-            if (pos != null && pos.length == 2) {
-                board.setRoomId(pos[0], pos[1], entry.get(1).asText());
-            }
-        }
-
-        for (JsonNode entry : objects) {
-            String key = entry.get(0).asText();
-            int[] pos = parseRowCol(key);
-            if (pos != null && pos.length == 2) {
-                JsonNode val = entry.get(1);
-                board.setObjectAt(pos[0], pos[1], val.isNull() ? null : val.asText());
-            }
-        }
-
-        for (JsonNode entry : canBeOccupied) {
-            String key = entry.get(0).asText();
-            int[] pos = parseRowCol(key);
-            if (pos != null && pos.length == 2) {
-                board.setBelegbar(pos[0], pos[1], entry.get(1).asBoolean(true));
-            }
-        }
+        int cols = root.path("cols").asInt(rows);
+        Board board = new Board(Math.max(rows, cols));
+        // Keys wie "0,1" muessen als Feld-Map gelesen werden (fields()),
+        // nicht als Array (entry.get(0) wuerde dann null liefern -> NPE).
+        applyFieldMap(root.path("rooms"),
+                (pos, val) -> board.setRoomId(pos[0], pos[1], val.asText()));
+        applyFieldMap(root.path("objects"), (pos, val) -> {
+            // Kanonisches Format speichert Enum-Namen (z.B. "REGAL"); wir
+            // normalisieren auf den Anzeigenamen ("Regal"), damit Board-
+            // consumers (Solver, Tests) einheitliche Strings sehen.
+            if (val.isNull()) { board.setObjectAt(pos[0], pos[1], null); return; }
+            board.setObjectAt(pos[0], pos[1], BoardObject.fromString(val.asText()).getDisplay());
+        });
+        applyFieldMap(root.path("canBeOccupied"),
+                (pos, val) -> board.setBelegbar(pos[0], pos[1], val.asBoolean(true)));
 
         return board;
     }
@@ -183,23 +170,29 @@ public class ValidationService {
         }
     }
 
-    /** Speichert board.json. */
+    /** Liest eine "row,col": wert-Map (wie in Board.toExampleJson). Jacksons
+     *  ObjectNode.get(String) wuerde sonst Keys wie "0,1" als Array-Indizes
+     *  interpretieren; daher iterieren wir ueber fields(). */
+    private void applyFieldMap(JsonNode mapNode, java.util.function.BiConsumer<int[], JsonNode> action) {
+        if (mapNode == null || mapNode.isMissingNode() || !mapNode.isObject()) return;
+        var it = mapNode.fields();
+        while (it.hasNext()) {
+            var e = it.next();
+            int[] pos = parseRowCol(e.getKey());
+            if (pos != null && pos.length == 2) action.accept(pos, e.getValue());
+        }
+    }
+
+    /** Speichert board.json im kanonischen Format (siehe Board.toExampleJson). */
     public void saveBoard(Board board, Path outDir) throws IOException {
         Files.createDirectories(outDir);
-        Files.writeString(outDir.resolve("board.json"), mapper.writeValueAsString(boardToJsonNode(board)));
+        Files.writeString(outDir.resolve("board.json"), board.toExampleJson());
     }
 
-    /** Speichert clues.json. */
+    /** Speichert clues.json im Format {"persons": [...]}. */
     public void saveClues(List<Person> persons, Path outDir) throws IOException {
         Files.createDirectories(outDir);
-        Files.writeString(outDir.resolve("clues.json"), mapper.writeValueAsString(cluesToJsonNode(persons)));
-    }
-
-    private JsonNode boardToJsonNode(Board board) {
-        try { return mapper.valueToTree(board); } catch (Exception e) { throw new RuntimeException(e); }
-    }
-
-    private JsonNode cluesToJsonNode(List<Person> persons) {
-        try { return mapper.valueToTree(persons); } catch (Exception e) { throw new RuntimeException(e); }
+        Files.writeString(outDir.resolve("clues.json"),
+                mapper.writeValueAsString(java.util.Map.of("persons", persons)));
     }
 }

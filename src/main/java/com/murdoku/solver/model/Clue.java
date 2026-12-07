@@ -75,14 +75,31 @@ public class Clue {
     private Clue setSubClues(List<Clue> s) { this.subClues = new ArrayList<>(s); return this; }
     private Clue setOriginalText(String text) { this.originalText = text; return this; }
 
+    @com.fasterxml.jackson.annotation.JsonProperty("personName")
     public String getPersonName() { return personName; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("type")
     public ClueType getType() { return type; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("targetRoomId")
     public String getTargetRoomId() { return targetRoomId; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("targetObject")
     public String getTargetObject() { return targetObject; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("targetPerson")
     public String getTargetPerson() { return targetPerson; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("offset")
     public int getOffset() { return offset; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("direction")
     public int getDirection() { return direction; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("subClues")
     public List<Clue> getSubClues() { return subClues; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("originalText")
     public String getOriginalText() { return originalText; }
 
     public boolean isValid(Board board) {
