@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -18,11 +19,12 @@ import static org.junit.jupiter.api.Assertions.*;
  *   Pflanze = Gruen (0,2),(5,3)
  *   Stuhl   = Weiss/Weisses Sitzmoebel (2,1),(3,0),(4,0),(5,2)
  *   Teppich = Rosa (1,1)-(1,5),(3,2),(4,1),(4,2),(4,4)
- *   Sofa    = Violett (4,5),(5,0),(5,4),(5,5)  (Raum Erfrischungen)
+ *   Tisch   = Violett (4,5),(5,0),(5,4),(5,5)  (Nutzer-bestatigt)
  *
- * Raeume (Farbzonen): Bibliothek = Zeile 0 (blauer Boden),
- *   Gespraechskreis = Zeilen 2-5 Spalten 0-3 (gruen kariert),
- *   Erfrischungen = Zeilen 2-5 Spalten 4-5 (lavendel/violett).
+ * Raeume: vom Nutzer bestaetigt:
+ *   Bibliothek = Zeile 0 komplett + (1,0)-(1,5) + (2,3),(2,4)
+ *   Erfrischungen = (2,5), (3,4),(3,5), (4,4),(4,5), (5,4),(5,5)
+ *   Gespraechskreis = der Rest
  *
  * Hinweise (aus cases/example/clues.png, "Der Buchclub 6x6"):
  *   Ada:      neben einer Pflanze          -> BESIDE_OBJECT Pflanze
@@ -33,18 +35,25 @@ import static org.junit.jupiter.api.Assertions.*;
  *   Vinita:   Opfer (allein mit Moerder)  -> Opfer-Markierung, keine Position
  *
  * Wichtige Semantik (durch dieses Beispiel erzwungen): Personen duerfen AUF Objekt-
- * Feldern stehen. Edisons einzige Moeglichkeit, "Bibliothek aber nicht neben Regal"
- * zu erfuellen, ist das Feld (0,1) - direkt auf dem Regal-Feld selbst.
+ * Feldern stehen. Edisons gueltige Positionen fuer "Bibliothek aber nicht neben
+ * Regal" sind (0,1), (1,0) und (1,2) - jeweils Objekt-Felder oder deren
+ * Nicht-Nachbarschaft.
  */
 class ExampleCaseSolverTest {
 
+    /** Das vom Nutzer bestaetigte Beispiel-Board (cases/example/board.png). */
     private Board createExampleBoard() {
         Board board = new Board(6);
-        // Raeume: Zeile 0 = Bibliothek, Mitte = Gespraechskreis, rechts-unten = Erfrischungen
-        for (int c = 0; c < 6; c++) board.setRoomId(0, c, "Bibliothek");
+        // Raeume defaults
         for (int r = 0; r < 6; r++) for (int c = 0; c < 6; c++)
-            if (board.getRoomId(r, c) == null) board.setRoomId(r, c, "Gespraechskreis");
-        for (int r = 2; r <= 5; r++) { board.setRoomId(r, 4, "Erfrischungen"); board.setRoomId(r, 5, "Erfrischungen"); }
+            board.setRoomId(r, c, "Gespraechskreis");
+        // Bibliothek: Zeile 0 komplett, Zeile 1 komplett, (2,3),(2,4)
+        for (int c = 0; c < 6; c++) { board.setRoomId(0, c, "Bibliothek"); board.setRoomId(1, c, "Bibliothek"); }
+        board.setRoomId(2, 3, "Bibliothek");
+        board.setRoomId(2, 4, "Bibliothek");
+        // Erfrischungen
+        board.setRoomId(2, 5, "Erfrischungen");
+        for (int c = 4; c <= 5; c++) { board.setRoomId(3, c, "Erfrischungen"); board.setRoomId(4, c, "Erfrischungen"); board.setRoomId(5, c, "Erfrischungen"); }
 
         // Objekte aus der Bildanalyse
         board.setObjectAt(0, 1, "Regal");
@@ -63,11 +72,11 @@ class ExampleCaseSolverTest {
         board.setObjectAt(4, 1, "Teppich");
         board.setObjectAt(4, 2, "Teppich");
         board.setObjectAt(4, 4, "Teppich");
-        // Sofa (violett) im Bereich Erfrischungen
-        board.setObjectAt(4, 5, "Sofa");
-        board.setObjectAt(5, 0, "Sofa");
-        board.setObjectAt(5, 4, "Sofa");
-        board.setObjectAt(5, 5, "Sofa");
+        // Tisch (violett, Nutzer-bestätigt)
+        board.setObjectAt(4, 5, "Tisch");
+        board.setObjectAt(5, 0, "Tisch");
+        board.setObjectAt(5, 4, "Tisch");
+        board.setObjectAt(5, 5, "Tisch");
         board.setObjectAt(5, 2, "Stuhl");
         board.setObjectAt(5, 3, "Pflanze");
         return board;
@@ -133,13 +142,11 @@ class ExampleCaseSolverTest {
     }
 
     @Test
-    void solveExampleCase_edisonMustStandOnRegalField() {
+    void solveExampleCase_edisonPositionIsConstrained() {
         // Edisons Clues: "Bibliothek" UND "nicht neben einem Regal".
-        // Die einzigen Bibliotheks-Felder (Zeile 0) sind (0,0),(0,1),(0,2),(0,3),(0,4),(0,5).
-        // (0,0),(0,3) grenzen an Regale; (0,2),(0,4),(0,5) sind selbst Regal/Pflanze-Felder
-        // mit Regal-Nachbarschaft. Nur (0,1) erfuellt beide Constraints -> der Solver
-        // muss Edison zwingend dort platzieren. Das ist eine aus dem Beispielbild
-        // abgeleitete, mathematisch belegbare Solver-Eigenschaft.
+        // Gueltige Positionen: (0,1), (1,0), (1,2) (jeweils Objekt-Feld oder
+        // Nicht-Nachbarschaft zu Regalen). Der Solver darf Edison NIE ausserhalb
+        // dieser Menge platzieren.
         Board board = createExampleBoard();
         List<Person> persons = createExamplePersons();
         MurdokuSolver solver = new MurdokuSolver(board, persons);
@@ -147,11 +154,12 @@ class ExampleCaseSolverTest {
         List<Solution> solutions = solver.solve();
         assertFalse(solutions.isEmpty());
 
+        Set<String> allowed = Set.of("0,1", "1,0", "1,2");
         for (Solution sol : solutions) {
             Optional<int[]> pos = findPos(sol, "Edison");
             assertTrue(pos.isPresent());
-            assertEquals(0, pos.get()[0], "Edison muss in Zeile 0 (Bibliothek) stehen");
-            assertEquals(1, pos.get()[1], "Edisons einzige gueltige Position ist (0,1)");
+            assertTrue(allowed.contains(pos.get()[0] + "," + pos.get()[1]),
+                    "Edison muss in " + allowed + " stehen, war aber (" + pos.get()[0] + "," + pos.get()[1] + ")");
         }
     }
 
