@@ -8,32 +8,58 @@ import java.util.Locale;
  * <p>The enum constant name is the canonical key used in JSON serialization
  * (see {@link Board#toExampleJson()}). The {@code display} field holds the
  * German label shown in the UI / logs.</p>
+ *
+ * <p>Nutzer-Regel (allgemeine Spielregel): Auf folgenden Objekt-Typen kann
+ * NIE eine Person stehen: Regal, Tisch, Computer, Pflanze, Strauch, Baum,
+ * Tiere, Feuer, Stein. Diese Objekte sind {@code occupiable = false} und
+ * werden von {@link Board#isBelegbar(int, int)} als Sperrfeld erzwungen –
+ * unabhaengig davon, was board.json / die Extraktion fuer canBeOccupied
+ * meldet. Unbekannte Objekte ({@link #UNBEKANNT}) blockieren nicht, damit
+ * ein neuer Objekt-Typ das Raetsel nicht faelschlich unloesbar macht.</p>
  */
 public enum BoardObject {
-    NONE("Kein Objekt"),
-    REGAL("Regal"),
-    PFLANZE("Pflanze"),
-    STUHL("Stuhl"),
-    TISCH("Tisch"),
-    TEPPICH("Teppich"),
-    SOFA("Sofa"),
-    BUCH("Buch"),
-    KERZE("Kerze"),
-    BLUMENTOPF("Blumentopf"),
-    UHR("Uhr"),
-    GEMAELDE("Gemaelde"),
-    TEPPICH_KLEIN("Teppich (klein)"),
-    UNSICHTBAR("Unsichtbar"),
-    UNBEKANNT("Unbekannt");
+    NONE("Kein Objekt", true),
+    REGAL("Regal", false),
+    PFLANZE("Pflanze", false),
+    STUHL("Stuhl", true),
+    TISCH("Tisch", false),
+    TEPPICH("Teppich", true),
+    SOFA("Sofa", true),
+    BUCH("Buch", true),
+    KERZE("Kerze", true),
+    BLUMENTOPF("Blumentopf", true),
+    UHR("Uhr", true),
+    GEMAELDE("Gemaelde", true),
+    TEPPICH_KLEIN("Teppich (klein)", true),
+    UNSICHTBAR("Unsichtbar", true),
+    // Neue Typen (Nutzer-Regel: blockieren)
+    COMPUTER("Computer", false),
+    STRAUCH("Strauch", false),
+    BAUM("Baum", false),
+    TIERE("Tiere", false),
+    FEUER("Feuer", false),
+    STEIN("Stein", false),
+    UNBEKANNT("Unbekannt", true);
 
     private final String display;
+    private final boolean occupiable;
 
-    BoardObject(String display) {
+    BoardObject(String display, boolean occupiable) {
         this.display = display;
+        this.occupiable = occupiable;
     }
 
     public String getDisplay() {
         return display;
+    }
+
+    /**
+     * @return true, wenn eine Person auf diesem Objekt stehen kann.
+     *         false = Sperrfeld (Regel: Regal, Tisch, Computer, Pflanze,
+     *         Strauch, Baum, Tiere, Feuer, Stein).
+     */
+    public boolean isOccupiable() {
+        return occupiable;
     }
 
     /**
@@ -56,5 +82,13 @@ public enum BoardObject {
             }
         }
         return UNBEKANNT;
+    }
+
+    /**
+     * @return true, wenn der Objekt-Name (aus board.json / LLM-Extraktion) ein
+     *         blockierendes Objekt ist (d.h. eine Person darf NICHT darauf stehen).
+     */
+    public static boolean blocksStanding(String objectName) {
+        return !fromString(objectName).isOccupiable();
     }
 }

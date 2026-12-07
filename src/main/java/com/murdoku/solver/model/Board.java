@@ -31,8 +31,17 @@ public class Board {
         return objectAt[row * size + col];
     }
     public void setObjectAt(int row, int col, String obj) { objectAt[row * size + col] = obj; }
+    /**
+     * Nutzbare Position: nur wenn das Feld explizit belegbar ist UND sein Objekt
+     * keine Person traegt (Nutzer-Regel: Regal, Tisch, Computer, Pflanze,
+     * Strauch, Baum, Tiere, Feuer, Stein sind Sperrfelder). Die Objekt-Regel
+     * wird hier erzwungen, damit auch eine falsche canBeOccupied-Angabe in
+     * board.json das Raetsel nicht verfaelscht.
+     */
     public boolean isBelegbar(int row, int col) {
         if (row < 0 || row >= size || col < 0 || col >= size) return false;
+        String obj = objectAt[row * size + col];
+        if (obj != null && BoardObject.blocksStanding(obj)) return false;
         return belegbar[row][col];
     }
     public void setBelegbar(int row, int col, boolean v) { belegbar[row][col] = v; }
@@ -133,7 +142,7 @@ public class Board {
         });
         sb.append("  },\n");
         sb.append("  \"canBeOccupied\": {\n");
-        appendJsonFieldMap(sb, (r, c) -> String.valueOf(belegbar[r][c]));
+        appendJsonFieldMap(sb, (r, c) -> String.valueOf(isBelegbar(r, c)));
         sb.append("  }\n");
         sb.append("}");
         return sb.toString();
