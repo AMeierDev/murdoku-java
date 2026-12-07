@@ -3,7 +3,7 @@ package com.murdoku.solver.model;
 import java.util.*;
 
 /**
- * Eine Person im Murdoku-Rätsel (Verdächtiger oder Opfer).
+ * Eine Person im Murdoku-Raetsel (Verdaechtiger oder Opfer).
  */
 public class Person {
     private final String name;

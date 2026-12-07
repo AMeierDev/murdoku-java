@@ -3,7 +3,7 @@ package com.murdoku.solver.model;
 import java.util.*;
 
 /**
- * Das Spielfeld: NxN-Raster mit Räumen und Objekten.
+ * Das Spielfeld: NxN-Raster mit Raeumen und Objekten.
  */
 public class Board {
     private final int size;

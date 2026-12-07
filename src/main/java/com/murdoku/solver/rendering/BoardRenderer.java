@@ -9,14 +9,14 @@ import java.util.Optional;
  */
 public class BoardRenderer {
 
-    /** Zeigt alle Lösungen, den Mörder und Begründung je Person an. */
+    /** Zeigt alle Loesungen, den Moerder und Begruendung je Person an. */
     public static void render(List<Solution> solutions, List<Person> persons) {
         System.out.println("\n" + "=".repeat(60));
         System.out.println("  MURDOKU SOLVER - Ergebnis");
         System.out.println("=".repeat(60));
 
         if (solutions.isEmpty()) {
-            System.err.println("\n  FEHLER: Keine Lösung gefunden!");
+            System.err.println("\n  FEHLER: Keine Loesung gefunden!");
             System.err.println("  Dies deutet auf einen Lesefehler hin.");
             return;
         }

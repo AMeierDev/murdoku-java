@@ -16,8 +16,8 @@ import java.util.*;
 public class CluesExtractor {
     private final LlmClient llmClient;
     private static final String SYSTEM_PROMPT = """
-        Du bist ein Murdoku-Rätsel-Analyst. Analysiere das Bild der Hinweistafel und gib \
-        NUR ein JSON-Objekt zurück - keine Erklärungen, kein Markdown.
+        Du bist ein Murdoku-Raetsel-Analyst. Analysiere das Bild der Hinweistafel und gib \
+        NUR ein JSON-Objekt zurueck - keine Erklaerungen, kein Markdown.
 
         Gib folgendes JSON zurueck:
         {
@@ -50,7 +50,7 @@ public class CluesExtractor {
 
     private static final String USER_PROMPT = """
         Analysiere dieses Bild der Murdoku-Hinweistafel. Es zeigt Personen mit ihren Hinweisen.
-        Gib NUR das JSON-Objekt zurueck wie oben beschrieben. Keine Erklärungen, kein Markdown.
+        Gib NUR das JSON-Objekt zurueck wie oben beschrieben. Keine Erklaerungen, kein Markdown.
         """;
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -77,7 +77,7 @@ public class CluesExtractor {
             }
 
             if (attempt < maxRetries) {
-                String errorFeedback = "Die vorherige Antwort war ungültig. Bitte versuche es erneut und gib NUR das JSON-Objekt zurueck.";
+                String errorFeedback = "Die vorherige Antwort war ungueltig. Bitte versuche es erneut und gib NUR das JSON-Objekt zurueck.";
                 json = llmClient.chat(SYSTEM_PROMPT, USER_PROMPT + "\n\nFEHLER: " + errorFeedback, imagePath);
             }
         }

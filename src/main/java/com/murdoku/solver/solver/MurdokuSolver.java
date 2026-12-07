@@ -5,7 +5,7 @@ import java.util.*;
 
 /**
  * Murdoku-Solver: Backtracking mit MRV-Heuristik und AC-3 Constraint-Propagation.
- * Findet ALLE Lösungen. 0 oder >1 Lösung = Lesefehler melden.
+ * Findet ALLE Loesungen. 0 oder >1 Loesung = Lesefehler melden.
  */
 public class MurdokuSolver {
     private final Board board;
@@ -19,7 +19,7 @@ public class MurdokuSolver {
                 .filter(Person::isVictim).map(Person::getName).findFirst().orElse(null);
     }
 
-    /** Finde alle Lösungen. */
+    /** Finde alle Loesungen. */
     public List<Solution> solve() {
         List<Solution> solutions = new ArrayList<>();
         Map<String, Set<int[]>> domains = initDomains();
@@ -61,11 +61,11 @@ public class MurdokuSolver {
         System.out.println("    depth=" + depth + " persons.size()=" + persons.size() + " domains.size()=" + domains.size()
             + " check: " + depth + ">= " + persons.size() + " = " + (depth >= persons.size()));
         if (depth >= persons.size()) {
-            // Alle Personen zugewiesen – ALONE_IN_ROOM prüfen
+            // Alle Personen zugewiesen – ALONE_IN_ROOM pruefen
             List<String> violations = checkAloneInRoom(sol);
             System.out.println("    BASE CASE: violations=" + violations);
-            // Nur echte Fehler (ALONE_IN_ROOM verletzt) blockieren die Lösung.
-            // "Kein eindeutiger Mörder!" ist Info, kein Fehler.
+            // Nur echte Fehler (ALONE_IN_ROOM verletzt) blockieren die Loesung.
+            // "Kein eindeutiger Moerder!" ist Info, kein Fehler.
             boolean hasRealError = violations.stream().anyMatch(v -> v.startsWith("ALONE_IN_ROOM verletzt") || v.contains("Opfer nicht gefunden") || v.contains("Opfer-Position unbekannt"));
             if (!hasRealError) {
                 // Kopie der aktuellen Zuweisung erstellen
@@ -90,11 +90,11 @@ public class MurdokuSolver {
 
             System.out.println("  Try " + nextPerson + " at (" + r + "," + c + ") room=" + board.getRoomId(r, c));
             sol.set(r, c, nextPerson);
-            // Domain der zugewiesenen Person entfernen – sonst pickMrv wählt sie wieder
+            // Domain der zugewiesenen Person entfernen – sonst pickMrv waehlt sie wieder
             Map<String, Set<int[]>> newDomains = propagate(domains, r, c, nextPerson, sol);
 
             if (newDomains != null) {
-                // Zugewiesene Person aus Domain entfernen – sonst pickMrv wählt sie wieder
+                // Zugewiesene Person aus Domain entfernen – sonst pickMrv waehlt sie wieder
                 newDomains.remove(nextPerson);
                 System.out.println("    OK");
                 backtrack(newDomains, depth + 1, sol, solutions);
@@ -106,7 +106,7 @@ public class MurdokuSolver {
         }
     }
 
-    /** MRV-Heuristik: wähle Person mit kleinster Domain. */
+    /** MRV-Heuristik: waehle Person mit kleinster Domain. */
     private String pickMrv(Map<String, Set<int[]>> domains) {
         String best = null;
         int minSize = Integer.MAX_VALUE;
@@ -121,7 +121,7 @@ public class MurdokuSolver {
         return best;
     }
 
-    /** AC-3 Constraint-Propagation: prüfe ALLE Constraints aller Personen gegen alle Domains.
+    /** AC-3 Constraint-Propagation: pruefe ALLE Constraints aller Personen gegen alle Domains.
      *  Arbeitet auf einer Kopie, damit Backtracking den Originalzustand wiederherstellt. */
     private Map<String, Set<int[]>> propagate(Map<String, Set<int[]>> domains,
                                                int assignedRow, int assignedCol, String assignedPerson, Solution sol) {
@@ -131,8 +131,8 @@ public class MurdokuSolver {
             work.put(e.getKey(), new HashSet<>(e.getValue()));
         }
 
-        // Schritt 1: Row/Column-Eindeutigkeit für die neu zugewiesene Person
-        // (muss NUR EINMAL ausgeführt werden – nicht im while-Loop!)
+        // Schritt 1: Row/Column-Eindeutigkeit fuer die neu zugewiesene Person
+        // (muss NUR EINMAL ausgefuehrt werden – nicht im while-Loop!)
         for (String person : work.keySet()) {
             if (person.equals(assignedPerson)) continue;
             Set<int[]> d = work.get(person);
@@ -147,7 +147,7 @@ public class MurdokuSolver {
             }
         }
 
-        // Schritt 2: AC-3 Constraint-Propagation (wiederholt bis keine Änderung)
+        // Schritt 2: AC-3 Constraint-Propagation (wiederholt bis keine AEnderung)
         System.out.println("    propagate(assigned=" + assignedPerson + ", pos=("+assignedRow+","+assignedCol+")):");
         boolean changed = true;
         int iter = 0;
@@ -156,12 +156,12 @@ public class MurdokuSolver {
             iter++;
             System.out.println("      iter=" + iter);
 
-            // ALLE Constraints aller Personen gegen ALLE Domains prüfen
+            // ALLE Constraints aller Personen gegen ALLE Domains pruefen
             System.out.println("      step2: checking persons");
             for (Person p : persons) {
                 if (p.getName().equals(assignedPerson)) continue;
                 Set<int[]> d = work.get(p.getName());
-                // Person nicht in work (bereits zugewiesen oder entfernt) → überspringen
+                // Person nicht in work (bereits zugewiesen oder entfernt) → ueberspringen
                 if (d == null) continue;
                 System.out.print("        " + p.getName() + ":" + d.size());
 
@@ -179,7 +179,7 @@ public class MurdokuSolver {
                 System.out.println(" -> " + d.size());
             }
 
-            // 3. Prüfe ob eine Domain leer wurde
+            // 3. Pruefe ob eine Domain leer wurde
             for (String person : work.keySet()) {
                 if (work.get(person).isEmpty()) {
                     System.out.println("      RETURN NULL: empty " + person);
@@ -194,7 +194,7 @@ public class MurdokuSolver {
         }
         System.out.println();
 
-        // 4. Prüfe ob bereits zugewiesene Personen neue Constraints verletzen
+        // 4. Pruefe ob bereits zugewiesene Personen neue Constraints verletzen
         System.out.println("      step4: checking assigned persons");
         for (Person p : persons) {
             Optional<int[]> pos = sol.findPosition(p.getName());
@@ -204,7 +204,7 @@ public class MurdokuSolver {
 
             for (Clue clue : p.getClues()) {
                 if (clue.getType() == ClueType.UNKNOWN) continue;
-                // Prüfe ob dieser Constraint mit der neu zugewiesenen Person konsistent ist
+                // Pruefe ob dieser Constraint mit der neu zugewiesenen Person konsistent ist
                 boolean ok = checkConstraintWithNew(clue, assignedPos[0], assignedPos[1],
                         assignedRow, assignedCol, assignedPerson, sol);
                 System.out.print(" " + clue.getType() + "=" + ok);
@@ -219,7 +219,7 @@ public class MurdokuSolver {
         return work;
     }
 
-    /** Prüft ob ein Constraint mit ALLEN aktuellen Zuweisungen konsistent ist. */
+    /** Prueft ob ein Constraint mit ALLEN aktuellen Zuweisungen konsistent ist. */
     private boolean checkConstraintAll(Clue clue, int row, int col, Solution sol) {
         String roomId = board.getRoomId(row, col);
 
@@ -231,7 +231,7 @@ public class MurdokuSolver {
             case ON_OBJECT:
                 return true; // Domain-Filterung behandelt dies bereits
             case ALONE_IN_ROOM:
-                return true; // Wird später geprüft
+                return true; // Wird spaeter geprueft
             case SAME_ROOM_AS: {
                 String targetPerson = clue.getTargetPerson();
                 if (targetPerson == null) return true;
@@ -306,8 +306,8 @@ public class MurdokuSolver {
         }
     }
 
-    /** Prüft ob ein Constraint mit der NEU zugewiesenen Person konsistent ist.
-     *  @param assignedPerson die neu zugewiesene Person (für SAME_ROOM_AS Prüfung)
+    /** Prueft ob ein Constraint mit der NEU zugewiesenen Person konsistent ist.
+     *  @param assignedPerson die neu zugewiesene Person (fuer SAME_ROOM_AS Pruefung)
      */
     private boolean checkConstraintWithNew(Clue clue, int row, int col,
                                             int newRow, int newCol, String assignedPerson, Solution sol) {
@@ -356,23 +356,23 @@ public class MurdokuSolver {
                 String targetPerson = clue.getTargetPerson();
                 if (targetPerson == null) return true;
                 // Wenn der Constraint die neu zugewiesene Person referenziert,
-                // muss geprüft werden ob beide im selben Raum sind
+                // muss geprueft werden ob beide im selben Raum sind
                 if (targetPerson.equals(assignedPerson)) {
                     String newRoomId = board.getRoomId(newRow, newCol);
                     return roomId != null && roomId.equals(newRoomId);
                 }
-                // Referenz noch nicht zugewiesen - kann nicht prüfen
+                // Referenz noch nicht zugewiesen - kann nicht pruefen
                 return true;
             }
             default:
                 // Andere Constraints (IN_ROOM, NOT_IN_ROOM, ALONE_IN_ROOM etc.)
-                // beziehen sich auf die Position der Person selbst und ändern sich
+                // beziehen sich auf die Position der Person selbst und aendern sich
                 // durch eine neue Zuweisung nicht.
                 return true;
         }
     }
 
-    /** Prüft alle ALONE_IN_ROOM-Constraints nach Abschluss. */
+    /** Prueft alle ALONE_IN_ROOM-Constraints nach Abschluss. */
     public List<String> checkAloneInRoom(Solution sol) {
         List<String> violations = new ArrayList<>();
         if (victimName == null) return Collections.singletonList("Opfer nicht gefunden!");
@@ -398,13 +398,13 @@ public class MurdokuSolver {
                     }
                 }
                 if (!othersInRoom.isEmpty()) {
-                    violations.add("ALONE_IN_ROOM verletzt für " + p.getName()
+                    violations.add("ALONE_IN_ROOM verletzt fuer " + p.getName()
                             + ": " + othersInRoom + " ist auch in Raum '" + room + "'");
                 }
             }
         }
 
-        // Mörder finden
+        // Moerder finden
         List<String> inSameRoom = new ArrayList<>();
         for (Person p : persons) {
             if (p.isVictim()) continue;
@@ -415,9 +415,9 @@ public class MurdokuSolver {
         }
 
         if (inSameRoom.size() == 1) {
-            violations.add("Mörder: " + inSameRoom.get(0));
+            violations.add("Moerder: " + inSameRoom.get(0));
         } else if (inSameRoom.isEmpty()) {
-            violations.add("Kein eindeutiger Mörder!");
+            violations.add("Kein eindeutiger Moerder!");
         } else {
             violations.add("Mehrere Personen im Opfer-Raum: " + inSameRoom);
         }

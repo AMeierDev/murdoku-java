@@ -9,15 +9,15 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- * Liest tatort.png und extrahiert das Spielfeld (Raster, Räume, Objekte) via LLM.
+ * Liest tatort.png und extrahiert das Spielfeld (Raster, Raeume, Objekte) via LLM.
  */
 public class BoardExtractor {
     private final LlmClient llmClient;
     private static final String SYSTEM_PROMPT = """
-        Du bist ein Murdoku-Rätsel-Analyst. Analysiere das Bild des Tatorts und gib \
-        NUR ein JSON-Objekt zurück – keine Erklärungen, kein Markdown, kein Text drumherum.
+        Du bist ein Murdoku-Raetsel-Analyst. Analysiere das Bild des Tatorts und gib \
+        NUR ein JSON-Objekt zurueck – keine Erklaerungen, kein Markdown, kein Text drumherum.
 
-        Das Raster hat dicke schwarze Linien als Raumgrenzen. Zähle Zeilen und Spalten.
+        Das Raster hat dicke schwarze Linien als Raumgrenzen. Zaehle Zeilen und Spalten.
 
         Gib folgendes JSON zurueck:
         {
@@ -40,15 +40,15 @@ public class BoardExtractor {
         Regeln:
         - rows und cols sind die Anzahl der Zeilen/Spalten (z.B. 6x6 = rows:6, cols:6)
         - rooms: jedes Feld bekommt seinen Raumnamen (aus der Legende oder visuell erkennbar)
-        - objects: wenn ein Feld ein Objekt hat (Schlüssel, Messer etc.), nenne es; sonst null
+        - objects: wenn ein Feld ein Objekt hat (Schluessel, Messer etc.), nenne es; sonst null
         - canBeOccupied: true = Person kann dort stehen; false = leer/Sperrfeld (z.B. durch dicke schwarze Linien getrennt oder als "nicht belegt" markiert)
-        - Raumnamen aus der Legende übernehmen, falls vorhanden
-        - Wenn ein Feld nicht eindeutig ist, setze canBeOccupied auf true und den Raumnamen so gut wie möglich
+        - Raumnamen aus der Legende uebernehmen, falls vorhanden
+        - Wenn ein Feld nicht eindeutig ist, setze canBeOccupied auf true und den Raumnamen so gut wie moeglich
         """;
 
     private static final String USER_PROMPT = """
-        Analysiere dieses Bild des Murdoku-Tatorts. Es zeigt ein Raster mit Räumen (durch dicke schwarze Linien getrennt) und Objekten.
-        Gib NUR das JSON-Objekt zurueck wie oben beschrieben. Keine Erklärungen, kein Markdown.
+        Analysiere dieses Bild des Murdoku-Tatorts. Es zeigt ein Raster mit Raeumen (durch dicke schwarze Linien getrennt) und Objekten.
+        Gib NUR das JSON-Objekt zurueck wie oben beschrieben. Keine Erklaerungen, kein Markdown.
         """;
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -75,7 +75,7 @@ public class BoardExtractor {
             }
 
             if (attempt < maxRetries) {
-                String errorFeedback = "Die vorherige Antwort war ungültig. Bitte versuche es erneut und gib NUR das JSON-Objekt zurueck.";
+                String errorFeedback = "Die vorherige Antwort war ungueltig. Bitte versuche es erneut und gib NUR das JSON-Objekt zurueck.";
                 json = llmClient.chat(SYSTEM_PROMPT, USER_PROMPT + "\n\nFEHLER: " + errorFeedback, imagePath);
             }
         }

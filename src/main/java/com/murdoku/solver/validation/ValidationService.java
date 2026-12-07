@@ -17,11 +17,11 @@ import java.util.*;
 public class ValidationService {
     private final ObjectMapper mapper = new ObjectMapper();
 
-    /** Validiert board.json und gibt eine Liste von Fehlern zurück. */
+    /** Validiert board.json und gibt eine Liste von Fehlern zurueck. */
     public List<String> validateBoard(Board board) {
         List<String> errors = new ArrayList<>();
         if (board.getSize() < 3 || board.getSize() > 9) {
-            errors.add("Rastergröße " + board.getSize() + " ist ungültig (muss 3-9 sein).");
+            errors.add("Rastergroeße " + board.getSize() + " ist ungueltig (muss 3-9 sein).");
         }
 
         Set<String> allRooms = new HashSet<>();
@@ -49,7 +49,7 @@ public class ValidationService {
         return errors;
     }
 
-    /** Validiert clues.json und gibt eine Liste von Fehlern zurück. */
+    /** Validiert clues.json und gibt eine Liste von Fehlern zurueck. */
     public List<String> validateClues(List<Person> persons, Board board) {
         List<String> errors = new ArrayList<>();
         if (persons.isEmpty()) {
@@ -63,7 +63,7 @@ public class ValidationService {
             }
             for (Clue clue : p.getClues()) {
                 if (!clue.isValid(board)) {
-                    errors.add("Ungültiger Hinweis für '" + p.getName() + "': " + clue);
+                    errors.add("Ungueltiger Hinweis fuer '" + p.getName() + "': " + clue);
                 }
             }
         }

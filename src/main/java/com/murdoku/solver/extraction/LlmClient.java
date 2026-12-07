@@ -12,7 +12,7 @@ import java.util.Base64;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Shared HTTP-Client für den lokalen OpenAI-kompatiblen Server. Nutzt explizit HTTP/1.1 (JDK 21 default = HTTP/2, hängt mit lokalen Servern). */
+/** Shared HTTP-Client fuer den lokalen OpenAI-kompatiblen Server. Nutzt explizit HTTP/1.1 (JDK 21 default = HTTP/2, haengt mit lokalen Servern). */
 public class LlmClient {
     private final String baseUrl;
     private final String model;
@@ -142,7 +142,7 @@ public class LlmClient {
             int stringStart = json.indexOf("\"", colonPos + 1);
             if (stringStart == -1) return "";
 
-            // Finde das schließende Anführungszeichen, beachte Escapes
+            // Finde das schließende Anfuehrungszeichen, beachte Escapes
             int endQuote = findClosingQuote(json, stringStart + 1);
             if (endQuote == -1) return "";
 
@@ -153,7 +153,7 @@ public class LlmClient {
         }
     }
 
-    /** Entfernt <thinking>...</thinking> oder ```xml...``` Blöcke aus dem Text. */
+    /** Entfernt <thinking>...</thinking> oder ```xml...``` Bloecke aus dem Text. */
     private static String removeThinkingBlocks(String text) {
         // XML-style thinking blocks
         Pattern xmlPattern = Pattern.compile("<thinking>[\\s\\S]*?</thinking>", Pattern.CASE_INSENSITIVE);
@@ -168,7 +168,7 @@ public class LlmClient {
         return text;
     }
 
-    /** Findet das schließende Anführungszeichen unter Berücksichtigung von Escapes. */
+    /** Findet das schließende Anfuehrungszeichen unter Beruecksichtigung von Escapes. */
     private static int findClosingQuote(String json, int start) {
         for (int i = start; i < json.length(); i++) {
             if (json.charAt(i) == '\\' && i + 1 < json.length()) {
@@ -189,7 +189,7 @@ public class LlmClient {
         if (lastBrace <= firstBrace) return "";
         String candidate = json.substring(firstBrace, lastBrace + 1);
 
-        // Prüfe ob es gültiges JSON ist (einfach: öffnende und schließende Klammern matchen)
+        // Pruefe ob es gueltiges JSON ist (einfach: oeffnende und schließende Klammern matchen)
         int openCount = 0;
         for (int i = 0; i < candidate.length(); i++) {
             char c = candidate.charAt(i);
@@ -200,7 +200,7 @@ public class LlmClient {
         return "";
     }
 
-    /** Escaptet einen String für JSON-Strings. */
+    /** Escaptet einen String fuer JSON-Strings. */
     private static String escapeJson(String s) {
         StringBuilder sb = new StringBuilder("\"");
         for (int i = 0; i < s.length(); i++) {

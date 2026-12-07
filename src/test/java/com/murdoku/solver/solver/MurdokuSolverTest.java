@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests für MurdokuSolver mit einem selbst erfundenen 4x4-Beispiel.
+ * Tests fuer MurdokuSolver mit einem selbst erfundenen 4x4-Beispiel.
  * 
  * Grid:
  *   Raum "A": (0,0),(0,1),(1,0) - L-shape top-left
@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *   Raum "C": (2,0),(2,1),(3,0),(3,1) - 2x2 bottom-left
  *   Raum "D": (2,2),(2,3),(3,2),(3,3) - 2x2 bottom-right
  * 
- * Erwartete Lösung: Alice(1,3), Bob(2,2), Charlie(0,0), David(3,1)
+ * Erwartete Loesung: Alice(1,3), Bob(2,2), Charlie(0,0), David(3,1)
  */
 class MurdokuSolverTest {
 
@@ -63,7 +63,7 @@ class MurdokuSolverTest {
         MurdokuSolver solver = new MurdokuSolver(board, persons);
 
         List<Solution> solutions = solver.solve();
-        assertEquals(1, solutions.size(), "Sollte genau eine Lösung finden");
+        assertEquals(1, solutions.size(), "Sollte genau eine Loesung finden");
     }
 
     @Test
@@ -136,9 +136,9 @@ class MurdokuSolverTest {
         Solution sol = solutions.get(0);
 
         List<String> checks = solver.checkAloneInRoom(sol);
-        // Das Test-Puzzle hat keine Person im Opfer-Raum → kein eindeutiger Mörder.
-        assertTrue(checks.stream().anyMatch(s -> s.contains("Kein eindeutiger Mörder!")),
-                "Sollte melden, dass kein eindeutiger Mörder existiert");
+        // Das Test-Puzzle hat keine Person im Opfer-Raum → kein eindeutiger Moerder.
+        assertTrue(checks.stream().anyMatch(s -> s.contains("Kein eindeutiger Moerder!")),
+                "Sollte melden, dass kein eindeutiger Moerder existiert");
     }
 
     @Test
@@ -159,7 +159,7 @@ class MurdokuSolverTest {
         MurdokuSolver solver = new MurdokuSolver(board, persons);
 
         List<Solution> solutions = solver.solve();
-        assertEquals(0, solutions.size(), "Keine Lösung bei widersprüchlichen Constraints");
+        assertEquals(0, solutions.size(), "Keine Loesung bei widerspruechlichen Constraints");
     }
 
     @Test
@@ -199,14 +199,14 @@ class MurdokuSolverTest {
         Solution sol = solutions.get(0);
 
         String murderer = sol.findMurderer(persons);
-        assertEquals("Kein eindeutiger Mörder!", murderer,
-                "Keine Person teilt den Opfer-Raum → kein eindeutiger Mörder");
+        assertEquals("Kein eindeutiger Moerder!", murderer,
+                "Keine Person teilt den Opfer-Raum → kein eindeutiger Moerder");
     }
 
     /** Testet findMurderer direkt: Alice im Opfer-Raum, Bob teilt diesen Raum. */
     @Test
     void solution_findMurderer_withSharedRoom_shouldReturnBob() {
-        Board board = createTestBoard(); // 4x4, vier 2x2 Räume
+        Board board = createTestBoard(); // 4x4, vier 2x2 Raeume
         Person alice = new Person("Alice", true);
         Person bob = new Person("Bob", false);
         Person charlie = new Person("Charlie", false);
@@ -214,7 +214,7 @@ class MurdokuSolverTest {
 
         List<Person> persons = List.of(alice, bob, charlie, david);
 
-        // Manuell eine Lösung konstruieren: Alice(0,2) und Bob(1,3) teilen Raum B
+        // Manuell eine Loesung konstruieren: Alice(0,2) und Bob(1,3) teilen Raum B
         Solution sol = new Solution(board, 1);
         sol.set(0, 2, "Alice");
         sol.set(1, 3, "Bob");
@@ -223,7 +223,7 @@ class MurdokuSolverTest {
 
         String murderer = sol.findMurderer(persons);
         assertEquals("Bob", murderer,
-                "Bob teilt den Opfer-Raum B mit Alice → Bob ist der Mörder");
+                "Bob teilt den Opfer-Raum B mit Alice → Bob ist der Moerder");
     }
 
     @Test

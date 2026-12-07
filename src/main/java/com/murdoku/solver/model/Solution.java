@@ -3,7 +3,7 @@ package com.murdoku.solver.model;
 import java.util.*;
 
 /**
- * Ergebnis des Solvers: eine vollständige Zuordnung von Personen zu Feldern.
+ * Ergebnis des Solvers: eine vollstaendige Zuordnung von Personen zu Feldern.
  */
 public class Solution {
     private final Board board;
@@ -51,12 +51,12 @@ public class Solution {
         }
 
         if (inSameRoom.size() == 1) return inSameRoom.get(0);
-        if (inSameRoom.isEmpty()) return "Kein eindeutiger Mörder!";
+        if (inSameRoom.isEmpty()) return "Kein eindeutiger Moerder!";
         return "Mehrere Personen im Opfer-Raum: " + inSameRoom;
     }
 
     @Override public String toString() {
-        StringBuilder sb = new StringBuilder("Lösung #").append(solutionIndex).append(":\n");
+        StringBuilder sb = new StringBuilder("Loesung #").append(solutionIndex).append(":\n");
         int size = board.getSize();
         sb.append(String.format("%-12s", " "));
         for (int c = 0; c < size; c++) {
