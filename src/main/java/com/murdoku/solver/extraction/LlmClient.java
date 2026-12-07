@@ -130,8 +130,9 @@ public class LlmClient {
         return content.contains("rot") || content.contains("red");
     }
 
-    /** Extrahiert den Textinhalt aus einer OpenAI-kompatiblen Chat-Response. */
-    private static String extractContent(String json) {
+    /** Extrahiert den Textinhalt aus einer OpenAI-kompatiblen Chat-Response.
+     *  Package-private fuer Tests. */
+    static String extractContent(String json) {
         try {
             int choicesStart = json.indexOf("\"choices\"");
             if (choicesStart == -1) return "";
@@ -147,26 +148,89 @@ public class LlmClient {
             if (endQuote == -1) return "";
 
             String rawContent = json.substring(stringStart + 1, endQuote);
-            return removeThinkingBlocks(rawContent).trim();
+            return normalizeLlmJson(removeThinkingBlocks(rawContent));
         } catch (Exception e) {
             return "";
         }
     }
 
-    /** Entfernt <thinking>...</thinking> oder ```xml...``` Bloecke aus dem Text. */
+    /** Entfernt <thinking>...</thinking> oder ```xml/```text-Blöcke aus dem Text.
+     *  WICHTIG: Das options-Flag am Zaun ist bewusst NICHT gesetzt - ein ```json-Zaun
+     *  enthaelt echtes JSON und darf nicht geloescht werden (das erledigt
+     *  normalizeLlmJson). */
     private static String removeThinkingBlocks(String text) {
         // XML-style thinking blocks
         Pattern xmlPattern = Pattern.compile("<thinking>[\\s\\S]*?</thinking>", Pattern.CASE_INSENSITIVE);
         Matcher m = xmlPattern.matcher(text);
         if (m.find()) return m.replaceAll("").trim();
 
-        // Code-block style thinking
-        Pattern codeBlockPattern = Pattern.compile("```(?:xml|text)?[\\s\\S]*?```", Pattern.CASE_INSENSITIVE);
+        // Code-block style thinking (nur xml/text, NICHT json)
+        Pattern codeBlockPattern = Pattern.compile("```(?:xml|text)[\\s\\S]*?```", Pattern.CASE_INSENSITIVE);
         m = codeBlockPattern.matcher(text);
         if (m.find()) return m.replaceAll("").trim();
 
         return text;
     }
+
+    /**
+     * Normalisiert eine LLM-Antwort zu parsebarem JSON-Text.
+     *
+     * <p>LLMs liefern JSON manchmal in diesen Varianten zurueck (kombinierbar):
+     * <ol>
+     *   <li>Markdown-Zaun: ```json ... ```</li>
+     *   <li>Doppelkodierter JSON-String: "{\"rows\": 6, ...}" (der komplette
+     *       Inhalt ist ein JSON-String mit \\-Escapes)</li>
+     *   <li>Escapte Quotes ohne aeussere Quotes: {\"rows\": 6}</li>
+     * </ol>
+     * Wird maximal 5-mal angewendet bis sich die Antwort nicht mehr aendert.
+     * Package-private fuer Tests.</p>
+     */
+    static String normalizeLlmJson(String content) {
+        if (content == null) return "";
+        String s = content.trim();
+        for (int pass = 0; pass < 5; pass++) {
+            String before = s;
+            s = stripCodeFence(s);
+            s = decodeJsonStringLiteral(s);
+            if (s.equals(before)) break;
+        }
+        return s;
+    }
+
+    /** Entfernt einen Markdown-Code-Zaun (```json ... ``` oder einfach ``` ... ```). */
+    private static String stripCodeFence(String s) {
+        if (!s.startsWith("```")) return s;
+        // Erste Zeile ist der Zaun-Eroeffner (ggf. mit Sprachangabe)
+        int firstNewline = s.indexOf('\n');
+        if (firstNewline == -1) return s;
+        s = s.substring(firstNewline + 1);
+        int fenceEnd = s.lastIndexOf("```");
+        if (fenceEnd != -1) s = s.substring(0, fenceEnd);
+        return s.trim();
+    }
+
+    /** Dekodiert einen doppelt-kodierten JSON-String, z.B. "{\"rows\": 6}" -> {"rows": 6}.
+     *  Akzeptiert auch den Fall ohne aeussere Quotes ({\"rows\":...}) – dort werden die
+     *  Quotes fuer den Decode temporär ergaenzt. Bei Fehlern bleibt der Input unveraendert. */
+    private static String decodeJsonStringLiteral(String s) {
+        String candidate = null;
+        if (s.startsWith("\"") && s.endsWith("\"") && s.length() >= 2) {
+            candidate = s;
+        } else if (s.contains("\\\"")) {
+            candidate = "\"" + s + "\"";
+        }
+        if (candidate == null) return s;
+        try {
+            com.fasterxml.jackson.databind.JsonNode node = MAPPER.readTree(candidate);
+            if (node.isTextual()) return node.asText().trim();
+        } catch (Exception ignored) {
+            // keine gueltige JSON-String-Literal: Input zurueckgeben
+        }
+        return s;
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper MAPPER =
+            new com.fasterxml.jackson.databind.ObjectMapper();
 
     /** Findet das schliessende Anfuehrungszeichen unter Beruecksichtigung von Escapes. */
     private static int findClosingQuote(String json, int start) {
