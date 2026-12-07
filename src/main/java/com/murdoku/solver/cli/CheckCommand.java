@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 
 /** CLI-Befehl: check - prft Verbindung zum lokalen LLM-Server. */
-@Command(name = "check", description = "Prft die Verbindung zum lokalen LLM-Server.")
+@Command(name = "check", description = "Prueft die Verbindung zum lokalen LLM-Server.")
 public class CheckCommand implements Callable<Integer> {
 
     @picocli.CommandLine.Option(names = {"--url"}, defaultValue = "${murdoku.llm.url}")

@@ -20,10 +20,11 @@ public class Solution {
     public String get(int row, int col) { return assignment[row][col]; }
 
     public Optional<int[]> findPosition(String personName) {
+        // Personen koennen AUCH auf Objekt-Feldern stehen (Stuhl, Teppich, Pflanze, Regal, Sofa),
+        // daher wird hier NICHT nach board.getObjectAt() gefiltert.
         for (int r = 0; r < board.getSize(); r++)
             for (int c = 0; c < board.getSize(); c++)
-                if (board.getObjectAt(r, c) == null && assignment[r][c] != null
-                        && assignment[r][c].equals(personName))
+                if (assignment[r][c] != null && assignment[r][c].equals(personName))
                     return Optional.of(new int[]{r, c});
         return Optional.empty();
     }

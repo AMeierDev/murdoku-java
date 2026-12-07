@@ -35,7 +35,7 @@ public class MurdokuSolver {
             int size = board.getSize();
             for (int r = 0; r < size; r++)
                 for (int c = 0; c < size; c++)
-                    if (board.getObjectAt(r, c) == null && board.isBelegbar(r, c))
+                    if (board.isBelegbar(r, c))
                         domain.add(new int[]{r, c});
             // Einzelne Constraints direkt anwenden (IN_ROOM, NOT_IN_ROOM etc.)
             for (Clue clue : p.getClues()) {
@@ -66,6 +66,10 @@ public class MurdokuSolver {
             System.out.println("    BASE CASE: violations=" + violations);
             // Nur echte Fehler (ALONE_IN_ROOM verletzt) blockieren die Loesung.
             // "Kein eindeutiger Moerder!" ist Info, kein Fehler.
+            // "Opfer nicht gefunden"/"Opfer-Position unbekannt" sind NOCH KEINE Fehler:
+            // sie entstehen nur, wenn die Opfer-Person selbst (noch) nicht zugewiesen ist,
+            // d.h. wenn solve() mit einer Liste ohne Opfer aufgerufen wurde.
+            // Nur "ALONE_IN_ROOM verletzt" und Mehrfach-Moerder-Situationen sind echte Fehler.
             boolean hasRealError = violations.stream().anyMatch(v -> v.startsWith("ALONE_IN_ROOM verletzt") || v.contains("Opfer nicht gefunden") || v.contains("Opfer-Position unbekannt"));
             if (!hasRealError) {
                 // Kopie der aktuellen Zuweisung erstellen
@@ -228,8 +232,13 @@ public class MurdokuSolver {
                 return roomId != null && roomId.equals(clue.getTargetRoomId());
             case NOT_IN_ROOM:
                 return roomId == null || !roomId.equals(clue.getTargetRoomId());
-            case ON_OBJECT:
-                return true; // Domain-Filterung behandelt dies bereits
+            case ON_OBJECT: {
+                // Die Person muss AUF einem Feld mit diesem Objekt stehen.
+                // (frueher: return true mit dem Kommentar "Domain-Filterung behandelt
+                // dies bereits" - aber die Domain-Initialisierung filtert ON_OBJECT nie!)
+                String obj = board.getObjectAt(row, col);
+                return clue.getTargetObject() != null && clue.getTargetObject().equals(obj);
+            }
             case ALONE_IN_ROOM:
                 return true; // Wird spaeter geprueft
             case SAME_ROOM_AS: {
