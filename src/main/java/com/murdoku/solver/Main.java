@@ -8,8 +8,8 @@ import java.nio.file.Files;
 import java.util.Properties;
 
 /**
- * Haupteinstiegspunkt f\u00fcr das Murdoku Solver CLI.
- * Unterst\u00fctzt die Befehle: check, extract, solve, run
+ * Haupteinstiegspunkt fuer das Murdoku Solver CLI.
+ * Unterstuetzt die Befehle: check, extract, solve, run
  */
 @Command(name = "murdoku-solver", subcommands = {
     com.murdoku.solver.cli.CheckCommand.class,
@@ -23,7 +23,7 @@ public class Main implements Runnable {
     boolean helpRequested;
 
     public static void main(String[] args) throws Exception {
-        // Konfiguration laden (application.properties \u00fcberschreibbar per CLI)
+        // Konfiguration laden (application.properties ueberschreibbar per CLI)
         Properties props = loadConfig();
 
         int rc = new CommandLine(new Main())
@@ -36,7 +36,7 @@ public class Main implements Runnable {
     public void run() {
         // Kein Standard-Command - muss einen Subcommand aufrufen
         System.out.println("Murdoku Solver v1.0");
-        System.out.println("Verf\u00fcgbare Befehle: check, extract, solve, run");
+        System.out.println("Verfuegbare Befehle: check, extract, solve, run");
         System.out.println();
         System.out.println("Beispiele:");
         System.out.println("  murdoku-solver check");

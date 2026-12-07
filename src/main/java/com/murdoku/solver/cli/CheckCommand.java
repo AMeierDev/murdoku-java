@@ -69,7 +69,7 @@ public class CheckCommand implements Callable<Integer> {
         }
     }
 
-    /** Erzeugt ein einfaches Testbild (rotes Quadrat) f\u00fcr den Vision-Test. */
+    /** Erzeugt ein einfaches Testbild (rotes Quadrat) fuer den Vision-Test. */
     private Path createTestImage() throws IOException {
         java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_RGB);
         java.awt.Graphics2D g = img.createGraphics();

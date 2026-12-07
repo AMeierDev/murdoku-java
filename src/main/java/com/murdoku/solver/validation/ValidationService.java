@@ -21,7 +21,7 @@ public class ValidationService {
     public List<String> validateBoard(Board board) {
         List<String> errors = new ArrayList<>();
         if (board.getSize() < 3 || board.getSize() > 9) {
-            errors.add("Rastergroeße " + board.getSize() + " ist ungueltig (muss 3-9 sein).");
+            errors.add("Rastergroesse " + board.getSize() + " ist ungueltig (muss 3-9 sein).");
         }
 
         Set<String> allRooms = new HashSet<>();

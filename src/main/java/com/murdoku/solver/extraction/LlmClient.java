@@ -142,7 +142,7 @@ public class LlmClient {
             int stringStart = json.indexOf("\"", colonPos + 1);
             if (stringStart == -1) return "";
 
-            // Finde das schließende Anfuehrungszeichen, beachte Escapes
+            // Finde das schliessende Anfuehrungszeichen, beachte Escapes
             int endQuote = findClosingQuote(json, stringStart + 1);
             if (endQuote == -1) return "";
 
@@ -168,7 +168,7 @@ public class LlmClient {
         return text;
     }
 
-    /** Findet das schließende Anfuehrungszeichen unter Beruecksichtigung von Escapes. */
+    /** Findet das schliessende Anfuehrungszeichen unter Beruecksichtigung von Escapes. */
     private static int findClosingQuote(String json, int start) {
         for (int i = start; i < json.length(); i++) {
             if (json.charAt(i) == '\\' && i + 1 < json.length()) {
@@ -189,7 +189,7 @@ public class LlmClient {
         if (lastBrace <= firstBrace) return "";
         String candidate = json.substring(firstBrace, lastBrace + 1);
 
-        // Pruefe ob es gueltiges JSON ist (einfach: oeffnende und schließende Klammern matchen)
+        // Pruefe ob es gueltiges JSON ist (einfach: oeffnende und schliessende Klammern matchen)
         int openCount = 0;
         for (int i = 0; i < candidate.length(); i++) {
             char c = candidate.charAt(i);

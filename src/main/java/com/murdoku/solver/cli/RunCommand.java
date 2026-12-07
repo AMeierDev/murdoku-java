@@ -6,7 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.Callable;
 
-/** CLI-Befehl: run - f\u00fchrt check + extract + solve nacheinander aus. */
+/** CLI-Befehl: run - fuehrt check + extract + solve nacheinander aus. */
 @Command(name = "run", description = "Fhrt check -> extract -> solve mit Pausen zur Kontrolle.")
 public class RunCommand implements Callable<Integer> {
 
@@ -43,7 +43,7 @@ public class RunCommand implements Callable<Integer> {
         int rc = check.call();
         if (rc != 0) return rc;
 
-        System.out.println("\n[Dr\u00fccke Enter zum Fortsetzen...]");
+        System.out.println("\n[Druecke Enter zum Fortsetzen...]");
         System.in.read();
 
         // Schritt 2: Extract
@@ -54,7 +54,7 @@ public class RunCommand implements Callable<Integer> {
         rc = extract.call();
         if (rc != 0) return rc;
 
-        System.out.println("\n[Dr\u00fccke Enter zum Fortsetzen...]");
+        System.out.println("\n[Druecke Enter zum Fortsetzen...]");
         System.in.read();
 
         // Schritt 3: Solve
