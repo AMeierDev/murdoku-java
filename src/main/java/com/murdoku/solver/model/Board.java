@@ -105,4 +105,55 @@ public class Board {
         }
         return sb.toString();
     }
+
+    /**
+     * JSON-Ansicht des Boards fuer menschliche Pruefung/Korrektur.
+     *
+     * Format (das ist auch das Format, das der LLM-Parser von BoardExtractor erwartet):
+     * {
+     *   "rows": 6,
+     *   "cols": 6,
+     *   "rooms":         { "row,col": "raumName" },
+     *   "objects":       { "row,col": "BoardObject-Name oder null" },
+     *   "canBeOccupied": { "row,col": true/false }
+     * }
+     */
+    public String toExampleJson() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("{\n");
+        sb.append("  \"rows\": ").append(size).append(",\n");
+        sb.append("  \"cols\": ").append(size).append(",\n");
+        sb.append("  \"rooms\": {\n");
+        appendJsonFieldMap(sb, (r, c) -> roomId[r][c]);
+        sb.append("  },\n");
+        sb.append("  \"objects\": {\n");
+        appendJsonFieldMap(sb, (r, c) -> {
+            String obj = objectAt[r * size + c];
+            return obj == null ? null : BoardObject.fromString(obj).name();
+        });
+        sb.append("  },\n");
+        sb.append("  \"canBeOccupied\": {\n");
+        appendJsonFieldMap(sb, (r, c) -> String.valueOf(belegbar[r][c]));
+        sb.append("  }\n");
+        sb.append("}");
+        return sb.toString();
+    }
+
+    private interface FieldValue {
+        String get(int row, int col);
+    }
+
+    private void appendJsonFieldMap(StringBuilder sb, FieldValue value) {
+        boolean first = true;
+        for (int r = 0; r < size; r++) {
+            for (int c = 0; c < size; c++) {
+                String v = value.get(r, c);
+                if (v == null) continue;
+                if (!first) sb.append(",\n");
+                sb.append("\n    \"").append(r).append(",").append(c).append("\": \"").append(v).append("\"");
+                first = false;
+            }
+        }
+        sb.append("\n  ");
+    }
 }

@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.murdoku.solver.model.Board;
 import java.io.IOException;
+import java.util.Iterator;
+import java.util.Map;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
@@ -97,28 +99,31 @@ public class BoardExtractor {
             JsonNode objects = root.path("objects");
             JsonNode canBeOccupied = root.path("canBeOccupied");
 
-            for (JsonNode roomEntry : rooms) {
-                String key = roomEntry.get(0).asText(); // "row,col"
-                int[] pos = parseRowCol(key);
+            // WICHTIG: Keys wie "0,1" muessen als Objektdaten gelesen werden, nicht
+            // als Array-Indizes. Jacksons ObjectNode.get(String) wuerde sonst
+            // falscherweise nach Index-Keyern suchen und null liefern.
+            for (Iterator<Map.Entry<String, JsonNode>> it = rooms.fields(); it.hasNext(); ) {
+                Map.Entry<String, JsonNode> e = it.next();
+                int[] pos = parseRowCol(e.getKey());
                 if (pos != null && pos.length == 2) {
-                    board.setRoomId(pos[0], pos[1], roomEntry.get(1).asText());
+                    board.setRoomId(pos[0], pos[1], e.getValue().asText());
                 }
             }
 
-            for (JsonNode objEntry : objects) {
-                String key = objEntry.get(0).asText();
-                int[] pos = parseRowCol(key);
+            for (Iterator<Map.Entry<String, JsonNode>> it = objects.fields(); it.hasNext(); ) {
+                Map.Entry<String, JsonNode> e = it.next();
+                int[] pos = parseRowCol(e.getKey());
                 if (pos != null && pos.length == 2) {
-                    JsonNode val = objEntry.get(1);
+                    JsonNode val = e.getValue();
                     board.setObjectAt(pos[0], pos[1], val.isNull() ? null : val.asText());
                 }
             }
 
-            for (JsonNode occEntry : canBeOccupied) {
-                String key = occEntry.get(0).asText();
-                int[] pos = parseRowCol(key);
+            for (Iterator<Map.Entry<String, JsonNode>> it = canBeOccupied.fields(); it.hasNext(); ) {
+                Map.Entry<String, JsonNode> e = it.next();
+                int[] pos = parseRowCol(e.getKey());
                 if (pos != null && pos.length == 2) {
-                    board.setBelegbar(pos[0], pos[1], occEntry.get(1).asBoolean(true));
+                    board.setBelegbar(pos[0], pos[1], e.getValue().asBoolean(true));
                 }
             }
 
