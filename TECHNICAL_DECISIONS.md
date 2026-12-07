@@ -35,6 +35,21 @@ for (int d = 0; d < 4; d++) {
 }
 ```
 
+## 2b. Belegbarkeit: blockierende Objekt-Typen (Nutzer-Regel)
+
+**Regel:** Auf folgenden Objekt-Typen kann NIE eine Person stehen:
+Regal, Tisch, Computer, Pflanze, Strauch, Baum, Tiere, Feuer, Stein.
+(Belegbar u.a.: Teppich, Stuhl, leere Felder – Teppich vom Nutzer bestätigt.)
+
+**Implementierung:** `BoardObject` trägt ein `occupiable`-Flag; `Board.isBelegbar()`
+erzwingt die Regel zentral. Dadurch kann auch eine falsche `canBeOccupied`-Angabe
+der LLM-Extraktion in board.json das Rätsel nicht verfälschen – die Regel gilt
+immer, unabhängig von extrahierten Daten. Unbekannte Objekt-Typen (UNBEKANNT)
+blockieren nicht, damit neue Objekt-Typen das Rätsel nicht falsche unlösbar machen.
+Offene Frage: Sofa, Buch, Kerze, Blumentopf, Uhr, Gemälde, Teppich (klein) –
+aktuell belegbar; Nutzer soll die Liste ggf. ergänzen ("es gibt bestimmt noch
+weitere").
+
 ## 3. LLM-Extraktion: Board vs. Clues getrennt
 
 ### Warum zwei separate Anfragen?
