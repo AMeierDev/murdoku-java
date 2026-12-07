@@ -1,6 +1,7 @@
 package com.murdoku.solver.validation;
 
 import com.murdoku.solver.model.Board;
+import com.murdoku.solver.model.BoardObject;
 import com.murdoku.solver.model.Clue;
 import com.murdoku.solver.model.Person;
 import org.junit.jupiter.api.Test;
@@ -54,7 +55,11 @@ class JsonRoundTripTest {
             for (int c = 0; c < 6; c++) {
                 assertEquals(original.getRoomId(r, c), parsed.getRoomId(r, c),
                         "Raum (" + r + "," + c + ")");
-                assertEquals(original.getObjectAt(r, c), parsed.getObjectAt(r, c),
+                // board.json speichert kanonische Enum-Namen (REGAL); das Board
+                // selbst kann Anzeigenamen (Regal) oder Enum-Namen enthalten -
+                // verglichen wird ueber den normalisierten Enum-Namen.
+                assertEquals(BoardObject.fromString(original.getObjectAt(r, c)).name(),
+                        BoardObject.fromString(parsed.getObjectAt(r, c)).name(),
                         "Objekt (" + r + "," + c + ")");
                 assertEquals(original.isBelegbar(r, c), parsed.isBelegbar(r, c),
                         "Belegbarkeit (" + r + "," + c + ")");

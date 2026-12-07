@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.murdoku.solver.model.Board;
 import com.murdoku.solver.model.BoardObject;
 import com.murdoku.solver.model.Clue;
+import com.murdoku.solver.model.ObjectNameNormalizer;
 import com.murdoku.solver.model.Person;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -93,11 +94,11 @@ public class ValidationService {
         applyFieldMap(root.path("rooms"),
                 (pos, val) -> board.setRoomId(pos[0], pos[1], val.asText()));
         applyFieldMap(root.path("objects"), (pos, val) -> {
-            // Kanonisches Format speichert Enum-Namen (z.B. "REGAL"); wir
-            // normalisieren auf den Anzeigenamen ("Regal"), damit Board-
-            // consumers (Solver, Tests) einheitliche Strings sehen.
+            // Objekt-Namen aus board.json koennen LLM-Varianten sein
+            // ("Buecherregal", "Sessel"). ObjectNameNormalizer mappt sie auf
+            // kanonische Enum-Namen ("REGAL"), damit Solver/Clues sauber matchen.
             if (val.isNull()) { board.setObjectAt(pos[0], pos[1], null); return; }
-            board.setObjectAt(pos[0], pos[1], BoardObject.fromString(val.asText()).getDisplay());
+            board.setObjectAt(pos[0], pos[1], ObjectNameNormalizer.normalize(val.asText()));
         });
         applyFieldMap(root.path("canBeOccupied"),
                 (pos, val) -> board.setBelegbar(pos[0], pos[1], val.asBoolean(true)));

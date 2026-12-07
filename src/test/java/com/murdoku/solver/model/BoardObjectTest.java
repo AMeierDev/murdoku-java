@@ -6,6 +6,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class BoardObjectTest {
 
+    /** LLM-Varianten mit Schluesselwort-Treffer: fromString mappt via
+     *  Fuzzy-Fallback, mehrdeutige Namen bleiben UNBEKANNT. */
+    @Test
+    void fromString_fuzzyFallbackForLlmVariants() {
+        assertEquals(BoardObject.REGAL, BoardObject.fromString("Bücherregal"));
+        assertEquals(BoardObject.REGAL, BoardObject.fromString("Buecherregal (klein)"));
+        assertEquals(BoardObject.STUHL, BoardObject.fromString("Sessel"));
+        assertEquals(BoardObject.UNBEKANNT, BoardObject.fromString("Fahne"));
+    }
+
     @Test
     void fromString_matchesEnumNames() {
         assertEquals(BoardObject.REGAL, BoardObject.fromString("REGAL"));

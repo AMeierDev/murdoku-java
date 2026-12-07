@@ -22,10 +22,10 @@ public enum BoardObject {
     NONE("Kein Objekt", true),
     REGAL("Regal", false),
     PFLANZE("Pflanze", false),
-    STUHL("Stuhl", true),
+    STUHL("Stuhl", true, "Sessel,Chair"),
     TISCH("Tisch", false),
     TEPPICH("Teppich", true),
-    SOFA("Sofa", true),
+    SOFA("Sofa", true, "Couch"),
     BUCH("Buch", true),
     KERZE("Kerze", false),
     BLUMENTOPF("Blumentopf", false),
@@ -43,10 +43,21 @@ public enum BoardObject {
 
     private final String display;
     private final boolean occupiable;
+    private final String synonyms;
 
     BoardObject(String display, boolean occupiable) {
+        this(display, occupiable, "");
+    }
+
+    BoardObject(String display, boolean occupiable, String synonyms) {
         this.display = display;
         this.occupiable = occupiable;
+        this.synonyms = synonyms;
+    }
+
+    /** Kommagetrennte alternative Bezeichner (LLM-Varianten), z.B. "Sessel". */
+    public String getSynonyms() {
+        return synonyms;
     }
 
     public String getDisplay() {
@@ -70,18 +81,42 @@ public enum BoardObject {
      */
     public static BoardObject fromString(String raw) {
         if (raw == null || raw.isBlank()) return NONE;
-        String normalized = raw.trim()
-                .replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
-                .toLowerCase(Locale.ROOT)
-                .replaceAll("[^a-z]", "");
+        String normalized = normalize(raw);
         for (BoardObject obj : values()) {
-            String key = obj.name().toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "");
-            String disp = obj.display.toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "");
+            if (obj == UNBEKANNT) continue;
+            String key = normalize(obj.name());
+            String disp = normalize(obj.display);
             if (key.equals(normalized) || disp.equals(normalized)) {
                 return obj;
             }
+            for (String syn : obj.getSynonyms().split(",")) {
+                if (!syn.isBlank() && normalize(syn).equals(normalized)) {
+                    return obj;
+                }
+            }
         }
-        return UNBEKANNT;
+        // Fuzzy-Fallback: LLM schreibt z.B. "Buecherregal", "Pflaenzli",
+        // "Buecherregal (klein)". Nur wenn genau EIN Enum-Kandidaten-Treffer
+        // existiert, wird gemappt - Mehrdeutigkeit bleibt UNBEKANNT.
+        BoardObject fuzzy = null;
+        for (BoardObject obj : values()) {
+            if (obj == UNBEKANNT) continue;
+            if (normalized.contains(normalize(obj.name()))
+                    || normalize(obj.name()).contains(normalized)
+                    || normalized.contains(normalize(obj.display))
+                    || normalize(obj.display).contains(normalized)) {
+                if (fuzzy != null && fuzzy != obj) return UNBEKANNT; // mehrdeutig
+                fuzzy = obj;
+            }
+        }
+        return fuzzy != null ? fuzzy : UNBEKANNT;
+    }
+
+    private static String normalize(String s) {
+        return s.trim()
+                .replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z]", "");
     }
 
     /**
