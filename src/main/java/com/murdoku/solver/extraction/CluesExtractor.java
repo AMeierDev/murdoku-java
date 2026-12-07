@@ -37,6 +37,9 @@ public class CluesExtractor {
         ClueType-Werte: IN_ROOM, NOT_IN_ROOM, ON_OBJECT, BESIDE_OBJECT,
         SAME_ROOM_AS, ALONE_IN_ROOM, ROW_RELATION, COLUMN_RELATION,
         AND, OR, NOT, UNKNOWN
+        - Die Person, zu der ein Hinweis gehoert, steht ausserhalb im "persons"-Knoten
+          (Feld "name"). Hinweise selbst benoetigen KEIN eigenes Namensfeld;
+          der Name des "persons"-Blocks ist immer verbindlich.
 
         Regeln:
         - name: Name der Person (aus dem Bild)
@@ -101,7 +104,9 @@ public class CluesExtractor {
                 JsonNode cluesNode = personNode.path("clues");
                 if (cluesNode.isArray()) {
                     for (JsonNode clueNode : cluesNode) {
-                        Clue clue = parseClue(clueNode);
+                        // BUGFIX: Clues enthalten kein eigenes Namensfeld; der Name
+                        // wird von der umgebenden Person als Fallback geerbt.
+                        Clue clue = parseClue(clueNode, name);
                         if (clue != null) p.addClue(clue);
                     }
                 }
@@ -114,8 +119,21 @@ public class CluesExtractor {
         }
     }
 
-    private Clue parseClue(JsonNode node) {
-        String personName = node.path("personName").asText(node.path("name").asText());
+    /**
+     * Parst eine einzelne Clue.
+     *
+     * @param node                 der Clue-Knoten (ggf. mit "personName"/"name")
+     * @param fallbackPersonName   Name der umgebenden Person; wird verwendet, wenn
+     *                             der Clue-Knoten keinen eigenen Namen traegt
+     */
+    private Clue parseClue(JsonNode node, String fallbackPersonName) {
+        // Der Name der umgebenden Person ist die autoritative Quelle: das
+        // "persons"-Struct ist verbindlich, ein ggf. frei erfundener
+        // personName-Wert innerhalb einer Clue nicht. Person.addClue() wuerde
+        // sonst mit IllegalArgumentException die ganze Extraktion killen.
+        String personName = fallbackPersonName == null ? "" : fallbackPersonName.trim();
+        if (personName.isEmpty()) personName = node.path("personName").asText("");
+        if (personName.isEmpty()) personName = node.path("name").asText("");
         if (personName.isEmpty()) return null;
         String typeStr = node.path("type").asText();
         try {
@@ -137,45 +155,28 @@ public class CluesExtractor {
                         node.path("targetPerson").asText(),
                         node.path("offset").asInt(0),
                         node.path("direction").asInt(-1));
-                case AND: {
-                    List<Clue> subs = new ArrayList<>();
-                    JsonNode subClues = node.path("subClues");
-                    if (subClues.isArray()) {
-                        for (JsonNode sc : subClues) {
-                            Clue c = parseClue(sc);
-                            if (c != null) subs.add(c);
-                        }
-                    }
-                    return Clue.andClue(personName, subs);
-                }
-                case OR: {
-                    List<Clue> subs = new ArrayList<>();
-                    JsonNode subClues = node.path("subClues");
-                    if (subClues.isArray()) {
-                        for (JsonNode sc : subClues) {
-                            Clue c = parseClue(sc);
-                            if (c != null) subs.add(c);
-                        }
-                    }
-                    return Clue.orClue(personName, subs);
-                }
-                case NOT: {
-                    List<Clue> subs = new ArrayList<>();
-                    JsonNode subClues = node.path("subClues");
-                    if (subClues.isArray()) {
-                        for (JsonNode sc : subClues) {
-                            Clue c = parseClue(sc);
-                            if (c != null) subs.add(c);
-                        }
-                    }
-                    return Clue.notClue(personName, subs);
-                }
+                case AND: return Clue.andClue(personName, parseSubClues(node, fallbackPersonName));
+                case OR: return Clue.orClue(personName, parseSubClues(node, fallbackPersonName));
+                case NOT: return Clue.notClue(personName, parseSubClues(node, fallbackPersonName));
                 case UNKNOWN: return Clue.unknown(personName, node.path("originalText").asText());
                 default: return Clue.unknown(personName, "Unbekannter Typ: " + typeStr);
             }
         } catch (IllegalArgumentException e) {
             return Clue.unknown(personName, "Unbekannter Typ: " + typeStr);
         }
+    }
+
+    /** Parst rekursive subClues (AND/OR/NOT); erbt den fallbackPersonName. */
+    private List<Clue> parseSubClues(JsonNode node, String fallbackPersonName) {
+        List<Clue> subs = new ArrayList<>();
+        JsonNode subClues = node.path("subClues");
+        if (subClues.isArray()) {
+            for (JsonNode sc : subClues) {
+                Clue c = parseClue(sc, fallbackPersonName);
+                if (c != null) subs.add(c);
+            }
+        }
+        return subs;
     }
 
     /** Speichert die Personen als JSON-Datei. */
